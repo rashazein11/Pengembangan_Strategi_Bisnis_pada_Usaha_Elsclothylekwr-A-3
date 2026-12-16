@@ -26,40 +26,52 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     } elseif ($password !== $konfirmasi) {
         $error = "Konfirmasi password tidak sama.";
     } else {
+        // Periksa apakah email sudah terdaftar
         $cek = $conn->prepare(
             "SELECT id FROM pelanggan WHERE email = ? LIMIT 1"
         );
-        $cek->bind_param("s", $email);
-        $cek->execute();
 
-        $sudahAda = $cek->get_result()->num_rows > 0;
-        $cek->close();
-
-        if ($sudahAda) {
-            $error = "Email sudah terdaftar. Silakan login.";
+        if (!$cek) {
+            $error = "Terjadi kesalahan pada sistem. Silakan coba lagi.";
         } else {
-            $hashPassword = password_hash($password, PASSWORD_DEFAULT);
+            $cek->bind_param("s", $email);
+            $cek->execute();
 
-            $stmt = $conn->prepare(
-                "INSERT INTO pelanggan (nama, email, password, no_hp)
-                 VALUES (?, ?, ?, ?)"
-            );
+            $sudahAda = $cek->get_result()->num_rows > 0;
+            $cek->close();
 
-            $stmt->bind_param(
-                "ssss",
-                $nama,
-                $email,
-                $hashPassword,
-                $no_hp
-            );
-
-            if ($stmt->execute()) {
-                $berhasil = "Registrasi berhasil! Silakan login.";
+            if ($sudahAda) {
+                $error = "Email sudah terdaftar. Silakan login.";
             } else {
-                $error = "Registrasi gagal. Silakan coba lagi.";
-            }
+                // Enkripsi password
+                $hashPassword = password_hash($password, PASSWORD_DEFAULT);
 
-            $stmt->close();
+                // Simpan data pelanggan
+                $stmt = $conn->prepare(
+                    "INSERT INTO pelanggan (nama, email, password, no_hp)
+                     VALUES (?, ?, ?, ?)"
+                );
+
+                if (!$stmt) {
+                    $error = "Terjadi kesalahan pada sistem. Silakan coba lagi.";
+                } else {
+                    $stmt->bind_param(
+                        "ssss",
+                        $nama,
+                        $email,
+                        $hashPassword,
+                        $no_hp
+                    );
+
+                    if ($stmt->execute()) {
+                        $berhasil = "Registrasi berhasil! Silakan login.";
+                    } else {
+                        $error = "Registrasi gagal. Silakan coba lagi.";
+                    }
+
+                    $stmt->close();
+                }
+            }
         }
     }
 }
@@ -179,50 +191,73 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
     <?php if ($error !== ""): ?>
         <div class="error">
-            <?= htmlspecialchars($error) ?>
+            <?= htmlspecialchars($error, ENT_QUOTES, "UTF-8") ?>
         </div>
     <?php endif; ?>
 
     <?php if ($berhasil !== ""): ?>
         <div class="success">
-            <?= htmlspecialchars($berhasil) ?>
+            <?= htmlspecialchars($berhasil, ENT_QUOTES, "UTF-8") ?>
             <br><br>
             <a href="login_pelanggan.php">Login sekarang</a>
         </div>
     <?php endif; ?>
 
-    <form method="POST">
+    <?php if ($berhasil === ""): ?>
+        <form method="POST" action="register.php">
 
-        <label>Nama Lengkap</label>
-        <input type="text" name="nama"
-               placeholder="Masukkan nama lengkap"
-               value="<?= htmlspecialchars($_POST["nama"] ?? "") ?>"
-               required>
+            <label for="nama">Nama Lengkap</label>
+            <input
+                type="text"
+                id="nama"
+                name="nama"
+                placeholder="Masukkan nama lengkap"
+                value="<?= htmlspecialchars($_POST["nama"] ?? "", ENT_QUOTES, "UTF-8") ?>"
+                required
+            >
 
-        <label>Email</label>
-        <input type="email" name="email"
-               placeholder="Masukkan email"
-               value="<?= htmlspecialchars($_POST["email"] ?? "") ?>"
-               required>
+            <label for="email">Email</label>
+            <input
+                type="email"
+                id="email"
+                name="email"
+                placeholder="Masukkan email"
+                value="<?= htmlspecialchars($_POST["email"] ?? "", ENT_QUOTES, "UTF-8") ?>"
+                required
+            >
 
-        <label>Nomor HP</label>
-        <input type="text" name="no_hp"
-               placeholder="Masukkan nomor HP"
-               value="<?= htmlspecialchars($_POST["no_hp"] ?? "") ?>">
+            <label for="no_hp">Nomor HP</label>
+            <input
+                type="text"
+                id="no_hp"
+                name="no_hp"
+                placeholder="Masukkan nomor HP"
+                value="<?= htmlspecialchars($_POST["no_hp"] ?? "", ENT_QUOTES, "UTF-8") ?>"
+            >
 
-        <label>Password</label>
-        <input type="password" name="password"
-               placeholder="Minimal 8 karakter"
-               minlength="8" required>
+            <label for="password">Password</label>
+            <input
+                type="password"
+                id="password"
+                name="password"
+                placeholder="Minimal 8 karakter"
+                minlength="8"
+                required
+            >
 
-        <label>Konfirmasi Password</label>
-        <input type="password" name="konfirmasi"
-               placeholder="Ulangi password"
-               required>
+            <label for="konfirmasi">Konfirmasi Password</label>
+            <input
+                type="password"
+                id="konfirmasi"
+                name="konfirmasi"
+                placeholder="Ulangi password"
+                required
+            >
 
-        <button type="submit">Daftar Sekarang</button>
+            <button type="submit">Daftar Sekarang</button>
 
-    </form>
+        </form>
+    <?php endif; ?>
 
     <div class="link">
         Sudah punya akun?

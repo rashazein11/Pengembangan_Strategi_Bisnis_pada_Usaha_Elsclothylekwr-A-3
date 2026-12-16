@@ -2,14 +2,14 @@
 session_start();
 require_once "config.php";
 
-// Jika belum login
+// Pastikan pelanggan sudah login
 if (!isset($_SESSION["pelanggan_id"])) {
     $_SESSION["redirect_after_login"] = "checkout.php";
     header("Location: login_pelanggan.php");
     exit;
 }
 
-// Jika keranjang kosong
+// Pastikan keranjang tidak kosong
 if (empty($_SESSION["keranjang"])) {
     header("Location: keranjang.php");
     exit;
@@ -18,10 +18,18 @@ if (empty($_SESSION["keranjang"])) {
 $pelangganId = (int) $_SESSION["pelanggan_id"];
 $pesanError = "";
 
+// CSRF token
+if (empty($_SESSION["csrf_token"])) {
+    $_SESSION["csrf_token"] = bin2hex(random_bytes(32));
+}
+
 // Ambil data pelanggan
-$stmt = $conn->prepare(
-    "SELECT nama, email, no_hp, alamat FROM pelanggan WHERE id = ?"
-);
+$stmt = $conn->prepare("
+    SELECT nama, email, no_hp, alamat
+    FROM pelanggan
+    WHERE id = ?
+");
+
 $stmt->bind_param("i", $pelangganId);
 $stmt->execute();
 $pelanggan = $stmt->get_result()->fetch_assoc();
@@ -35,6 +43,7 @@ if (!$pelanggan) {
 function ambilKeranjang($conn, $keranjang) {
     $items = [];
     $total = 0;
+    $keranjangValid = [];
 
     $stmt = $conn->prepare("
         SELECT
@@ -55,7 +64,7 @@ function ambilKeranjang($conn, $keranjang) {
         $variasiId = (int) $variasiId;
         $jumlah = (int) $jumlah;
 
-        if ($jumlah < 1) {
+        if ($variasiId < 1 || $jumlah < 1) {
             continue;
         }
 
@@ -68,18 +77,27 @@ function ambilKeranjang($conn, $keranjang) {
             continue;
         }
 
-        $produk["jumlah"] = $jumlah;
-        $produk["subtotal"] = $produk["harga"] * $jumlah;
+        $stok = (int) $produk["stok"];
+
+        if ($stok < 1) {
+            continue;
+        }
+
+        $produk["jumlah"] = min($jumlah, $stok);
+        $produk["subtotal"] = (float) $produk["harga"] * $produk["jumlah"];
 
         $items[] = $produk;
         $total += $produk["subtotal"];
+
+        $keranjangValid[$variasiId] = $produk["jumlah"];
     }
 
     $stmt->close();
 
     return [
         "items" => $items,
-        "total" => $total
+        "total" => $total,
+        "keranjangValid" => $keranjangValid
     ];
 }
 
@@ -90,11 +108,21 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     $noHp = trim($_POST["no_hp"] ?? "");
     $catatan = trim($_POST["catatan"] ?? "");
     $metodePembayaran = $_POST["metode_pembayaran"] ?? "";
+    $token = $_POST["csrf_token"] ?? "";
 
     $metodeTersedia = ["QRIS", "GoPay", "Transfer Bank"];
 
-    if ($alamat === "" || $noHp === "") {
+    if (!hash_equals($_SESSION["csrf_token"], $token)) {
+        $pesanError = "Permintaan tidak valid. Silakan muat ulang halaman.";
+
+    } elseif ($alamat === "" || $noHp === "") {
         $pesanError = "Alamat dan nomor HP wajib diisi.";
+
+    } elseif (!preg_match('/^[0-9+\-\s]{9,20}$/', $noHp)) {
+        $pesanError = "Format nomor HP tidak valid.";
+
+    } elseif (strlen($alamat) > 1000 || strlen($catatan) > 1000) {
+        $pesanError = "Alamat atau catatan terlalu panjang.";
 
     } elseif (!in_array($metodePembayaran, $metodeTersedia, true)) {
         $pesanError = "Silakan pilih metode pembayaran.";
@@ -128,7 +156,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 $variasiId = (int) $variasiId;
                 $jumlah = (int) $jumlah;
 
-                if ($jumlah < 1) {
+                if ($variasiId < 1 || $jumlah < 1) {
                     throw new Exception("Jumlah produk tidak valid.");
                 }
 
@@ -151,7 +179,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 }
 
                 $produk["jumlah"] = $jumlah;
-                $produk["subtotal"] = $produk["harga"] * $jumlah;
+                $produk["subtotal"] = (float) $produk["harga"] * $jumlah;
 
                 $items[] = $produk;
                 $total += $produk["subtotal"];
@@ -169,8 +197,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             $status = "Menunggu Pembayaran";
 
             $stmtPesanan = $conn->prepare("
-                INSERT INTO pesanan
-                (
+                INSERT INTO pesanan (
                     pelanggan_id,
                     total_harga,
                     metode_pembayaran,
@@ -194,15 +221,12 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             );
 
             $stmtPesanan->execute();
-
             $pesananId = $conn->insert_id;
-
             $stmtPesanan->close();
 
             // Simpan detail pesanan
             $stmtDetail = $conn->prepare("
-                INSERT INTO detail_pesanan
-                (
+                INSERT INTO detail_pesanan (
                     pesanan_id,
                     produk_id,
                     variasi_id,
@@ -268,7 +292,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             $stmtDetail->close();
             $stmtStok->close();
 
-            // Simpan transaksi
+            // Selesaikan transaksi
             $conn->commit();
 
             // Kosongkan keranjang
@@ -278,16 +302,25 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             header("Location: bayar.php?id=" . $pesananId);
             exit;
 
-        } catch (Exception $e) {
+        } catch (Throwable $e) {
 
             $conn->rollback();
-            $pesanError = $e->getMessage();
+
+            // Catat error untuk pemeriksaan server
+            error_log("Checkout error: " . $e->getMessage());
+
+            $pesanError = $e instanceof Exception
+                ? $e->getMessage()
+                : "Terjadi kesalahan saat membuat pesanan.";
         }
     }
 }
 
 // Ambil data keranjang untuk ditampilkan
 $dataKeranjang = ambilKeranjang($conn, $_SESSION["keranjang"]);
+
+// Hapus variasi yang sudah tidak tersedia dari session
+$_SESSION["keranjang"] = $dataKeranjang["keranjangValid"];
 
 ?>
 
@@ -301,6 +334,36 @@ $dataKeranjang = ambilKeranjang($conn, $_SESSION["keranjang"]);
     <title>Checkout - Elsclothyle</title>
 
     <style>
+        :root {
+            color-scheme: light;
+            --bg: #EDE8DF;
+            --surface: #F7F4EF;
+            --soft: #E5DDD2;
+            --primary: #8A6B56;
+            --primary-hover: #735642;
+            --text: #292824;
+            --muted: #706961;
+            --border: #D8CFC3;
+            --danger-bg: #FCE8E5;
+            --danger: #A33D32;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root {
+                color-scheme: dark;
+                --bg: #1C1B19;
+                --surface: #292724;
+                --soft: #34302B;
+                --primary: #C2A58B;
+                --primary-hover: #D4B99F;
+                --text: #F2EEE8;
+                --muted: #C0B7AC;
+                --border: #494239;
+                --danger-bg: #492B29;
+                --danger: #F0A49B;
+            }
+        }
+
         * {
             box-sizing: border-box;
         }
@@ -308,21 +371,22 @@ $dataKeranjang = ambilKeranjang($conn, $_SESSION["keranjang"]);
         body {
             margin: 0;
             font-family: Arial, sans-serif;
-            background: #f8f7f5;
-            color: #333;
+            background: var(--bg);
+            color: var(--text);
         }
 
         header {
-            background: white;
+            background: var(--surface);
             padding: 20px 7%;
-            border-bottom: 1px solid #eee;
+            border-bottom: 1px solid var(--border);
         }
 
         header a {
-            color: #333;
+            color: var(--text);
             text-decoration: none;
             font-size: 23px;
             font-weight: bold;
+            letter-spacing: 1px;
         }
 
         .container {
@@ -331,31 +395,52 @@ $dataKeranjang = ambilKeranjang($conn, $_SESSION["keranjang"]);
             padding: 0 20px;
         }
 
+        .judul {
+            margin-bottom: 22px;
+        }
+
+        .judul p {
+            color: var(--muted);
+            margin-top: 7px;
+        }
+
         .panel {
-            background: white;
+            background: var(--surface);
             padding: 25px;
             margin-bottom: 20px;
-            border-radius: 10px;
-            box-shadow: 0 2px 10px #00000008;
+            border: 1px solid var(--border);
+            border-radius: 12px;
         }
 
         h2 {
             margin-top: 0;
+            font-size: 20px;
         }
 
         label {
             display: block;
-            margin: 15px 0 7px;
+            margin: 16px 0 7px;
             font-weight: bold;
+            font-size: 14px;
         }
 
-        input, textarea, select {
+        input,
+        textarea,
+        select {
             width: 100%;
             padding: 12px;
-            border: 1px solid #ddd;
-            border-radius: 6px;
+            border: 1px solid var(--border);
+            border-radius: 7px;
             font-size: 15px;
-            background: white;
+            background: var(--surface);
+            color: var(--text);
+            font-family: inherit;
+        }
+
+        input:disabled {
+            background: var(--soft);
+            color: var(--muted);
+            opacity: 1;
         }
 
         textarea {
@@ -363,12 +448,35 @@ $dataKeranjang = ambilKeranjang($conn, $_SESSION["keranjang"]);
             resize: vertical;
         }
 
+        input:focus,
+        textarea:focus,
+        select:focus {
+            outline: 2px solid var(--primary);
+            outline-offset: 1px;
+        }
+
         .item {
             display: flex;
             justify-content: space-between;
             gap: 15px;
-            padding: 13px 0;
-            border-bottom: 1px solid #eee;
+            padding: 15px 0;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .item strong {
+            display: inline-block;
+            margin-bottom: 6px;
+        }
+
+        .detail-item {
+            color: var(--muted);
+            font-size: 14px;
+            line-height: 1.8;
+        }
+
+        .harga-item {
+            font-weight: bold;
+            white-space: nowrap;
         }
 
         .total {
@@ -377,17 +485,23 @@ $dataKeranjang = ambilKeranjang($conn, $_SESSION["keranjang"]);
             font-size: 19px;
             font-weight: bold;
             margin-top: 20px;
+            gap: 10px;
+        }
+
+        .total span:last-child {
+            color: var(--primary);
         }
 
         .tombol {
             display: block;
             width: 100%;
             padding: 14px;
-            background: #292522;
+            background: var(--primary);
             color: white;
             border: none;
-            border-radius: 6px;
+            border-radius: 7px;
             font-size: 16px;
+            font-weight: bold;
             cursor: pointer;
             margin-top: 20px;
             text-decoration: none;
@@ -395,33 +509,64 @@ $dataKeranjang = ambilKeranjang($conn, $_SESSION["keranjang"]);
         }
 
         .tombol:hover {
-            background: #a47768;
+            background: var(--primary-hover);
         }
 
         .error {
             padding: 13px;
-            background: #ffe5e5;
-            color: #b00020;
-            border-radius: 6px;
+            background: var(--danger-bg);
+            color: var(--danger);
+            border: 1px solid var(--border);
+            border-radius: 7px;
             margin-bottom: 20px;
         }
 
         .kembali {
-            color: #333;
+            color: var(--primary);
             text-decoration: none;
             display: inline-block;
-            margin-top: 15px;
+            margin-top: 17px;
+            font-size: 14px;
+            font-weight: bold;
         }
 
         .info-pembayaran {
-            color: #777;
+            color: var(--muted);
             font-size: 13px;
-            margin-top: 8px;
+            margin-top: 10px;
+            line-height: 1.6;
+        }
+
+        .kosong {
+            text-align: center;
+            padding: 35px 20px;
         }
 
         @media (max-width: 600px) {
+            header {
+                padding: 18px 5%;
+            }
+
+            .container {
+                margin: 25px auto;
+                padding: 0 14px;
+            }
+
             .panel {
                 padding: 18px;
+            }
+
+            .item {
+                flex-direction: column;
+                gap: 8px;
+            }
+
+            .harga-item {
+                text-align: right;
+            }
+
+            .total {
+                font-size: 17px;
             }
         }
     </style>
@@ -435,7 +580,10 @@ $dataKeranjang = ambilKeranjang($conn, $_SESSION["keranjang"]);
 
 <div class="container">
 
-    <h2>Checkout</h2>
+    <div class="judul">
+        <h2>Checkout</h2>
+        <p>Periksa informasi pengiriman dan pesanan sebelum melanjutkan.</p>
+    </div>
 
     <?php if ($pesanError !== ""): ?>
         <div class="error">
@@ -445,7 +593,7 @@ $dataKeranjang = ambilKeranjang($conn, $_SESSION["keranjang"]);
 
     <?php if (empty($dataKeranjang["items"])): ?>
 
-        <div class="panel">
+        <div class="panel kosong">
             <h3>Keranjang belanja kosong</h3>
             <p>Silakan pilih produk terlebih dahulu.</p>
             <a href="index.php" class="tombol">Mulai Belanja</a>
@@ -454,6 +602,12 @@ $dataKeranjang = ambilKeranjang($conn, $_SESSION["keranjang"]);
     <?php else: ?>
 
         <form method="POST">
+
+            <input
+                type="hidden"
+                name="csrf_token"
+                value="<?= htmlspecialchars($_SESSION["csrf_token"]) ?>"
+            >
 
             <div class="panel">
 
@@ -475,17 +629,28 @@ $dataKeranjang = ambilKeranjang($conn, $_SESSION["keranjang"]);
 
                 <label>Nomor HP</label>
                 <input
-                    type="text"
+                    type="tel"
                     name="no_hp"
                     value="<?= htmlspecialchars($_POST["no_hp"] ?? $pelanggan["no_hp"] ?? "") ?>"
+                    placeholder="Masukkan nomor HP"
+                    maxlength="20"
                     required
                 >
 
                 <label>Alamat Pengiriman</label>
-                <textarea name="alamat" required><?= htmlspecialchars($_POST["alamat"] ?? $pelanggan["alamat"] ?? "") ?></textarea>
+                <textarea
+                    name="alamat"
+                    maxlength="1000"
+                    placeholder="Masukkan alamat lengkap"
+                    required
+                ><?= htmlspecialchars($_POST["alamat"] ?? $pelanggan["alamat"] ?? "") ?></textarea>
 
                 <label>Catatan (Opsional)</label>
-                <textarea name="catatan"><?= htmlspecialchars($_POST["catatan"] ?? "") ?></textarea>
+                <textarea
+                    name="catatan"
+                    maxlength="1000"
+                    placeholder="Catatan tambahan untuk pesanan"
+                ><?= htmlspecialchars($_POST["catatan"] ?? "") ?></textarea>
 
             </div>
 
@@ -533,20 +698,16 @@ $dataKeranjang = ambilKeranjang($conn, $_SESSION["keranjang"]);
                                 <?= htmlspecialchars($item["nama_produk"]) ?>
                             </strong>
 
-                            <br>
-
-                            Ukuran: <?= htmlspecialchars($item["ukuran"]) ?>
-
-                            <br>
-
-                            Warna: <?= htmlspecialchars($item["warna"]) ?>
-
-                            <br>
-
-                            Jumlah: <?= $item["jumlah"] ?>
+                            <div class="detail-item">
+                                Ukuran: <?= htmlspecialchars($item["ukuran"]) ?>
+                                <br>
+                                Warna: <?= htmlspecialchars($item["warna"]) ?>
+                                <br>
+                                Jumlah: <?= (int) $item["jumlah"] ?>
+                            </div>
                         </div>
 
-                        <div>
+                        <div class="harga-item">
                             Rp<?= number_format($item["subtotal"], 0, ",", ".") ?>
                         </div>
 
@@ -555,7 +716,7 @@ $dataKeranjang = ambilKeranjang($conn, $_SESSION["keranjang"]);
                 <?php endforeach; ?>
 
                 <div class="total">
-                    <span>Total</span>
+                    <span>Total Pembayaran</span>
 
                     <span>
                         Rp<?= number_format($dataKeranjang["total"], 0, ",", ".") ?>

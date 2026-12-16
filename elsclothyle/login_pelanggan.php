@@ -4,10 +4,16 @@ require_once "config.php";
 
 $error = "";
 
-// Jika sudah login, cek tujuan sebelumnya
+// Jika pelanggan sudah login, arahkan ke halaman tujuan
 if (isset($_SESSION["pelanggan_id"])) {
-    $tujuan = $_SESSION["redirect_after_login"] ?? "index.php";
+    $tujuan = $_SESSION["redirect_after_login"] ?? "akun.php";
     unset($_SESSION["redirect_after_login"]);
+
+    $halamanDiizinkan = ["checkout.php", "index.php", "akun.php"];
+
+    if (!in_array($tujuan, $halamanDiizinkan, true)) {
+        $tujuan = "akun.php";
+    }
 
     header("Location: " . $tujuan);
     exit;
@@ -17,42 +23,52 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     $email = trim($_POST["email"] ?? "");
     $password = $_POST["password"] ?? "";
 
-    $stmt = $conn->prepare(
-        "SELECT id, nama, email, password
-         FROM pelanggan
-         WHERE email = ?
-         LIMIT 1"
-    );
-
-    $stmt->bind_param("s", $email);
-    $stmt->execute();
-
-    $result = $stmt->get_result();
-    $pelanggan = $result->fetch_assoc();
-
-    if ($pelanggan && password_verify($password, $pelanggan["password"])) {
-        session_regenerate_id(true);
-
-        $_SESSION["pelanggan_id"] = $pelanggan["id"];
-        $_SESSION["pelanggan_nama"] = $pelanggan["nama"];
-        $_SESSION["pelanggan_email"] = $pelanggan["email"];
-
-        // Kembali ke halaman checkout jika login dari checkout
-        $tujuan = $_SESSION["redirect_after_login"] ?? "index.php";
-        unset($_SESSION["redirect_after_login"]);
-
-        // Batasi tujuan redirect ke halaman lokal
-        if (!in_array($tujuan, ["checkout.php", "index.php"], true)) {
-            $tujuan = "index.php";
-        }
-
-        header("Location: " . $tujuan);
-        exit;
+    if ($email === "" || $password === "") {
+        $error = "Email dan password wajib diisi!";
     } else {
-        $error = "Email atau password salah!";
-    }
+        $stmt = $conn->prepare(
+            "SELECT id, nama, email, password
+             FROM pelanggan
+             WHERE email = ?
+             LIMIT 1"
+        );
 
-    $stmt->close();
+        if (!$stmt) {
+            $error = "Terjadi kesalahan pada sistem. Silakan coba lagi.";
+        } else {
+            $stmt->bind_param("s", $email);
+            $stmt->execute();
+
+            $result = $stmt->get_result();
+            $pelanggan = $result->fetch_assoc();
+
+            if ($pelanggan && password_verify($password, $pelanggan["password"])) {
+                session_regenerate_id(true);
+
+                $_SESSION["pelanggan_id"] = $pelanggan["id"];
+                $_SESSION["pelanggan_nama"] = $pelanggan["nama"];
+                $_SESSION["pelanggan_email"] = $pelanggan["email"];
+
+                $tujuan = $_SESSION["redirect_after_login"] ?? "akun.php";
+                unset($_SESSION["redirect_after_login"]);
+
+                $halamanDiizinkan = ["checkout.php", "index.php", "akun.php"];
+
+                if (!in_array($tujuan, $halamanDiizinkan, true)) {
+                    $tujuan = "akun.php";
+                }
+
+                $stmt->close();
+
+                header("Location: " . $tujuan);
+                exit;
+            } else {
+                $error = "Email atau password salah!";
+            }
+
+            $stmt->close();
+        }
+    }
 }
 ?>
 
@@ -143,6 +159,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             margin-top: 20px;
             color: #777;
             font-size: 14px;
+            line-height: 1.8;
         }
 
         .link a {
@@ -162,23 +179,26 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
     <?php if ($error !== ""): ?>
         <div class="error">
-            <?= htmlspecialchars($error) ?>
+            <?= htmlspecialchars($error, ENT_QUOTES, "UTF-8") ?>
         </div>
     <?php endif; ?>
 
-    <form method="POST">
+    <form method="POST" action="login_pelanggan.php">
 
-        <label>Email</label>
+        <label for="email">Email</label>
         <input
             type="email"
+            id="email"
             name="email"
             placeholder="Masukkan email"
+            value="<?= htmlspecialchars($_POST["email"] ?? "", ENT_QUOTES, "UTF-8") ?>"
             required
         >
 
-        <label>Password</label>
+        <label for="password">Password</label>
         <input
             type="password"
+            id="password"
             name="password"
             placeholder="Masukkan password"
             required
@@ -192,7 +212,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         Belum punya akun?
         <a href="register.php">Daftar sekarang</a>
 
-        <br><br>
+        <br>
 
         <a href="index.php">← Kembali ke Beranda</a>
     </div>
