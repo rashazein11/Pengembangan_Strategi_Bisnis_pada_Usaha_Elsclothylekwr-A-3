@@ -1,32 +1,20 @@
 <?php
 require_once "auth.php";
-?>
-<?php
 require_once "../config.php";
 
 $ukuranList = ["S", "M", "L", "XL"];
 $pesan = "";
 
-// Ambil ID produk dari URL
-$id = (int)($_GET["id"] ?? $_POST["id"] ?? 0);
-
-$stmt = $conn->prepare("SELECT * FROM produk WHERE id = ?");
-$stmt->bind_param("i", $id);
-$stmt->execute();
-
-$produk = $stmt->get_result()->fetch_assoc();
-
-if (!$produk) {
-    die("Produk tidak ditemukan.");
+if (empty($_SESSION["csrf_produk"])) {
+    $_SESSION["csrf_produk"] = bin2hex(random_bytes(32));
 }
 
-// Ambil variasi produk
 function ambilVariasi($conn, $id) {
     $stmt = $conn->prepare(
         "SELECT warna, ukuran, stok
          FROM variasi_produk
          WHERE produk_id = ?
-         ORDER BY warna, ukuran"
+         ORDER BY warna, FIELD(ukuran, 'S', 'M', 'L', 'XL')"
     );
 
     $stmt->bind_param("i", $id);
@@ -41,10 +29,7 @@ function ambilVariasi($conn, $id) {
 
         if (!isset($warnaList[$warna])) {
             $warnaList[$warna] = [
-                "S" => 0,
-                "M" => 0,
-                "L" => 0,
-                "XL" => 0
+                "S" => 0, "M" => 0, "L" => 0, "XL" => 0
             ];
         }
 
@@ -56,45 +41,104 @@ function ambilVariasi($conn, $id) {
     return $warnaList;
 }
 
+function validasiFotoEdit($file) {
+    if (!isset($file) || $file["error"] === UPLOAD_ERR_NO_FILE) {
+        return null;
+    }
+
+    if ($file["error"] !== UPLOAD_ERR_OK) {
+        throw new Exception("Foto gagal diunggah.");
+    }
+
+    if ($file["size"] > 2 * 1024 * 1024) {
+        throw new Exception("Ukuran foto maksimal 2 MB.");
+    }
+
+    $mimeDiizinkan = [
+        "image/jpeg" => "jpg",
+        "image/png" => "png",
+        "image/webp" => "webp"
+    ];
+
+    $finfo = new finfo(FILEINFO_MIME_TYPE);
+    $mime = $finfo->file($file["tmp_name"]);
+
+    if (!isset($mimeDiizinkan[$mime]) || getimagesize($file["tmp_name"]) === false) {
+        throw new Exception("Format foto harus JPG, PNG, atau WEBP yang valid.");
+    }
+
+    return $mimeDiizinkan[$mime];
+}
+
+$id = filter_var($_GET["id"] ?? $_POST["id"] ?? 0, FILTER_VALIDATE_INT);
+
+if (!$id || $id < 1) {
+    die("ID produk tidak valid.");
+}
+
+$stmt = $conn->prepare("SELECT * FROM produk WHERE id = ? LIMIT 1");
+$stmt->bind_param("i", $id);
+$stmt->execute();
+$produk = $stmt->get_result()->fetch_assoc();
+
+if (!$produk) {
+    die("Produk tidak ditemukan.");
+}
+
 $variasiAwal = ambilVariasi($conn, $id);
 
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
-    $kode = trim($_POST["kode_produk"] ?? "");
-    $nama = trim($_POST["nama_produk"] ?? "");
-    $kategori = trim($_POST["kategori"] ?? "");
-    $deskripsi = trim($_POST["deskripsi"] ?? "");
-    $harga = $_POST["harga"] ?? "";
-
-    $warnaData = $_POST["warna"] ?? [];
-    $stokData = $_POST["stok"] ?? [];
-
-    $foto = $produk["foto"];
+    $transaksiDimulai = false;
     $fotoBaru = "";
 
     try {
+        if (!hash_equals($_SESSION["csrf_produk"], $_POST["csrf_token"] ?? "")) {
+            throw new Exception("Permintaan tidak valid. Muat ulang halaman.");
+        }
+
+        $kode = trim($_POST["kode_produk"] ?? "");
+        $nama = trim($_POST["nama_produk"] ?? "");
+        $kategori = trim($_POST["kategori"] ?? "");
+        $deskripsi = trim($_POST["deskripsi"] ?? "");
+        $hargaInput = $_POST["harga"] ?? "";
+
         if (
-            $kode === "" ||
-            $nama === "" ||
-            $kategori === "" ||
-            $harga === "" ||
-            !is_numeric($harga) ||
-            (float)$harga < 0
+            $kode === "" || $nama === "" || $kategori === "" ||
+            $hargaInput === "" || !is_numeric($hargaInput) ||
+            (float)$hargaInput < 0
         ) {
             throw new Exception("Lengkapi data produk dengan benar.");
         }
 
-        if (!is_array($warnaData) || count($warnaData) === 0) {
+        $harga = (float)$hargaInput;
+
+        if ($harga > 999999999999) {
+            throw new Exception("Harga produk terlalu besar.");
+        }
+
+        $warnaData = $_POST["warna"] ?? [];
+        $stokData = $_POST["stok"] ?? [];
+
+        if (!is_array($warnaData) || !is_array($stokData) || count($warnaData) < 1) {
             throw new Exception("Tambahkan minimal satu warna.");
+        }
+
+        if (count($warnaData) > 20) {
+            throw new Exception("Maksimal 20 warna untuk satu produk.");
         }
 
         $warnaValid = [];
         $warnaUnik = [];
 
         foreach ($warnaData as $index => $warna) {
+            if (!is_string($warna)) {
+                throw new Exception("Data warna tidak valid.");
+            }
+
             $warna = trim($warna);
 
-            if ($warna === "") {
-                throw new Exception("Nama warna tidak boleh kosong.");
+            if ($warna === "" || mb_strlen($warna) > 50) {
+                throw new Exception("Nama warna wajib diisi dan maksimal 50 karakter.");
             }
 
             $warnaKey = mb_strtolower($warna);
@@ -104,72 +148,68 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             }
 
             $warnaUnik[] = $warnaKey;
-            $warnaValid[$index] = $warna;
+            $warnaValid[] = [
+                "warna" => $warna,
+                "stok" => []
+            ];
+
+            $posisi = count($warnaValid) - 1;
 
             foreach ($ukuranList as $ukuran) {
                 $stok = $stokData[$index][$ukuran] ?? null;
 
                 if (
-                    $stok === null ||
+                    !is_scalar($stok) ||
                     filter_var($stok, FILTER_VALIDATE_INT) === false ||
                     (int)$stok < 0
                 ) {
-                    throw new Exception(
-                        "Stok warna $warna ukuran $ukuran tidak valid."
-                    );
+                    throw new Exception("Stok warna $warna ukuran $ukuran tidak valid.");
                 }
+
+                $warnaValid[$posisi]["stok"][$ukuran] = (int)$stok;
             }
         }
 
-        // Upload foto baru jika dipilih
-        if (
-            isset($_FILES["foto"]) &&
-            $_FILES["foto"]["error"] !== UPLOAD_ERR_NO_FILE
-        ) {
-            if ($_FILES["foto"]["error"] !== UPLOAD_ERR_OK) {
-                throw new Exception("Foto gagal diunggah.");
-            }
+        $foto = $produk["foto"];
+        $ekstensi = validasiFotoEdit($_FILES["foto"] ?? null);
 
-            if ($_FILES["foto"]["size"] > 2 * 1024 * 1024) {
-                throw new Exception("Ukuran foto maksimal 2 MB.");
-            }
-
-            $ekstensi = strtolower(
-                pathinfo($_FILES["foto"]["name"], PATHINFO_EXTENSION)
-            );
-
-            if (!in_array($ekstensi, ["jpg", "jpeg", "png", "webp"], true)) {
-                throw new Exception("Format foto harus JPG, JPEG, PNG, atau WEBP.");
-            }
-
+        if ($ekstensi !== null) {
             $folderUpload = "../uploads/";
 
-            if (!is_dir($folderUpload)) {
-                mkdir($folderUpload, 0777, true);
+            if (!is_dir($folderUpload) && !mkdir($folderUpload, 0755, true)) {
+                throw new Exception("Folder upload tidak dapat dibuat.");
             }
 
-            $namaFoto = uniqid("produk_", true) . "." . $ekstensi;
-            $tujuanFoto = $folderUpload . $namaFoto;
+            $namaFoto = bin2hex(random_bytes(16)) . "." . $ekstensi;
+            $fotoBaru = $folderUpload . $namaFoto;
 
-            if (!move_uploaded_file($_FILES["foto"]["tmp_name"], $tujuanFoto)) {
+            if (!move_uploaded_file($_FILES["foto"]["tmp_name"], $fotoBaru)) {
                 throw new Exception("Foto tidak berhasil disimpan.");
             }
 
             $foto = $namaFoto;
-            $fotoBaru = $tujuanFoto;
         }
 
         $conn->begin_transaction();
+        $transaksiDimulai = true;
 
-        // Update informasi produk
+        // Kunci data produk selama proses perubahan.
+        $stmtKunci = $conn->prepare(
+            "SELECT id FROM produk WHERE id = ? FOR UPDATE"
+        );
+        $stmtKunci->bind_param("i", $id);
+        $stmtKunci->execute();
+
+        if (!$stmtKunci->get_result()->fetch_assoc()) {
+            throw new Exception("Produk tidak ditemukan.");
+        }
+
         $stmtUpdate = $conn->prepare(
             "UPDATE produk
              SET kode_produk = ?, nama_produk = ?, kategori = ?,
                  deskripsi = ?, harga = ?, foto = ?
              WHERE id = ?"
         );
-
-        $harga = (float)$harga;
 
         $stmtUpdate->bind_param(
             "ssssdsi",
@@ -186,24 +226,25 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             throw new Exception("Data produk gagal diperbarui.");
         }
 
-        // Hapus variasi lama
         $stmtHapus = $conn->prepare(
             "DELETE FROM variasi_produk WHERE produk_id = ?"
         );
-
         $stmtHapus->bind_param("i", $id);
-        $stmtHapus->execute();
 
-        // Masukkan variasi terbaru
+        if (!$stmtHapus->execute()) {
+            throw new Exception("Variasi lama gagal diperbarui.");
+        }
+
         $stmtVariasi = $conn->prepare(
             "INSERT INTO variasi_produk
              (produk_id, ukuran, warna, stok)
              VALUES (?, ?, ?, ?)"
         );
 
-        foreach ($warnaValid as $index => $warna) {
+        foreach ($warnaValid as $item) {
             foreach ($ukuranList as $ukuran) {
-                $stok = (int)$stokData[$index][$ukuran];
+                $stok = $item["stok"][$ukuran];
+                $warna = $item["warna"];
 
                 $stmtVariasi->bind_param(
                     "issi",
@@ -220,10 +261,11 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         }
 
         $conn->commit();
+        $transaksiDimulai = false;
 
-        // Hapus foto lama setelah perubahan berhasil
+        // Hapus foto lama hanya setelah transaksi berhasil.
         if ($fotoBaru !== "" && !empty($produk["foto"])) {
-            $fotoLama = "../uploads/" . $produk["foto"];
+            $fotoLama = "../uploads/" . basename($produk["foto"]);
 
             if (is_file($fotoLama)) {
                 unlink($fotoLama);
@@ -234,38 +276,31 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         exit;
 
     } catch (Throwable $e) {
-        $conn->rollback();
+        if ($transaksiDimulai) {
+            $conn->rollback();
+        }
 
         if ($fotoBaru !== "" && is_file($fotoBaru)) {
             unlink($fotoBaru);
         }
 
+        error_log("Edit produk gagal: " . $e->getMessage());
         $pesan = $e->getMessage();
-    }
 
-    // Tampilkan kembali data yang sudah dikirim jika gagal
-    $produk["kode_produk"] = $kode;
-    $produk["nama_produk"] = $nama;
-    $produk["kategori"] = $kategori;
-    $produk["deskripsi"] = $deskripsi;
-    $produk["harga"] = $harga;
-    $produk["foto"] = $foto;
+        $produk["kode_produk"] = $kode ?? $produk["kode_produk"];
+        $produk["nama_produk"] = $nama ?? $produk["nama_produk"];
+        $produk["kategori"] = $kategori ?? $produk["kategori"];
+        $produk["deskripsi"] = $deskripsi ?? $produk["deskripsi"];
+        $produk["harga"] = $harga ?? $produk["harga"];
 
-    $variasiAwal = [];
+        $variasiAwal = [];
 
-    foreach ($warnaData as $index => $warna) {
-        $warna = trim($warna);
-
-        if ($warna !== "") {
-            $variasiAwal[$warna] = [];
-
-            foreach ($ukuranList as $ukuran) {
-                $variasiAwal[$warna][$ukuran] =
-                    (int)($stokData[$index][$ukuran] ?? 0);
-            }
+        foreach ($warnaValid ?? [] as $item) {
+            $variasiAwal[$item["warna"]] = $item["stok"];
         }
     }
 }
+
 ?>
 
 <!DOCTYPE html>
@@ -307,9 +342,7 @@ input, textarea {
     border-radius: 8px;
 }
 
-textarea {
-    min-height: 100px;
-}
+textarea { min-height: 100px; }
 
 .warna-card {
     padding: 18px;
@@ -323,6 +356,7 @@ textarea {
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 10px;
 }
 
 .stok-grid {
@@ -342,9 +376,7 @@ textarea {
     text-decoration: none;
 }
 
-.hapus {
-    background: #a94442;
-}
+.hapus { background: #a94442; }
 
 .tambah {
     margin-top: 18px;
@@ -378,15 +410,13 @@ textarea {
 }
 
 @media (max-width: 600px) {
-    .stok-grid {
-        grid-template-columns: repeat(2, 1fr);
-    }
+    .container { padding: 20px; }
+    .stok-grid { grid-template-columns: repeat(2, 1fr); }
 }
 </style>
 </head>
 
 <body>
-
 <div class="container">
 
 <h1>Edit Produk</h1>
@@ -397,98 +427,80 @@ textarea {
 <?php endif; ?>
 
 <form method="POST" enctype="multipart/form-data">
-
-<input type="hidden" name="id" value="<?= $id ?>">
+<input type="hidden" name="id" value="<?= (int)$id ?>">
+<input type="hidden" name="csrf_token"
+       value="<?= htmlspecialchars($_SESSION["csrf_produk"]) ?>">
 
 <label>Kode Produk</label>
-<input type="text" name="kode_produk"
-value="<?= htmlspecialchars($produk["kode_produk"]) ?>" required>
+<input type="text" name="kode_produk" maxlength="50"
+       value="<?= htmlspecialchars($produk["kode_produk"]) ?>" required>
 
 <label>Nama Produk</label>
-<input type="text" name="nama_produk"
-value="<?= htmlspecialchars($produk["nama_produk"]) ?>" required>
+<input type="text" name="nama_produk" maxlength="150"
+       value="<?= htmlspecialchars($produk["nama_produk"]) ?>" required>
 
 <label>Kategori</label>
-<input type="text" name="kategori"
-value="<?= htmlspecialchars($produk["kategori"]) ?>" required>
+<input type="text" name="kategori" maxlength="100"
+       value="<?= htmlspecialchars($produk["kategori"]) ?>" required>
 
 <label>Deskripsi</label>
 <textarea name="deskripsi"><?= htmlspecialchars($produk["deskripsi"] ?? "") ?></textarea>
 
 <label>Harga</label>
-<input type="number" name="harga" min="0"
-value="<?= htmlspecialchars((string)$produk["harga"]) ?>" required>
+<input type="number" name="harga" min="0" step="1"
+       value="<?= htmlspecialchars((string)$produk["harga"]) ?>" required>
 
 <label>Foto Produk</label>
 
 <?php if (!empty($produk["foto"])): ?>
     <img class="foto-lama"
-         src="../uploads/<?= htmlspecialchars($produk["foto"]) ?>"
+         src="../uploads/<?= rawurlencode(basename($produk["foto"])) ?>"
          alt="Foto produk">
 <?php endif; ?>
 
 <input type="file" name="foto" accept=".jpg,.jpeg,.png,.webp">
-<p class="keterangan">Kosongkan jika tidak ingin mengganti foto.</p>
+<p class="keterangan">Kosongkan jika tidak ingin mengganti foto. Maksimal 2 MB.</p>
 
 <hr style="margin:25px 0; border:0; border-top:1px solid #eee;">
 
 <h2>Warna dan Stok</h2>
-<p class="keterangan">Atur stok untuk setiap ukuran. Kamu juga bisa menambah warna baru.</p>
+<p class="keterangan">Atur stok untuk setiap ukuran. Kamu juga bisa menambah warna.</p>
 
 <div id="daftar-warna">
+<?php $nomor = 0; ?>
+<?php foreach ($variasiAwal as $warna => $stokList): ?>
+    <div class="warna-card">
+        <div class="warna-header">
+            <h3>Warna <?= $nomor + 1 ?></h3>
+            <button type="button" class="tombol hapus">Hapus</button>
+        </div>
 
-<?php
-$nomor = 0;
+        <label>Nama Warna</label>
+        <input type="text" name="warna[<?= $nomor ?>]" maxlength="50"
+               value="<?= htmlspecialchars($warna) ?>" required>
 
-foreach ($variasiAwal as $warna => $stokList):
-?>
-
-<div class="warna-card">
-
-    <div class="warna-header">
-        <h3>Warna <?= $nomor + 1 ?></h3>
-
-        <button type="button" class="tombol hapus">
-            Hapus
-        </button>
+        <div class="stok-grid">
+            <?php foreach ($ukuranList as $ukuran): ?>
+                <div>
+                    <label>Stok <?= $ukuran ?></label>
+                    <input type="number"
+                           name="stok[<?= $nomor ?>][<?= $ukuran ?>]"
+                           min="0" step="1"
+                           value="<?= (int)($stokList[$ukuran] ?? 0) ?>"
+                           required>
+                </div>
+            <?php endforeach; ?>
+        </div>
     </div>
-
-    <label>Nama Warna</label>
-    <input type="text"
-           name="warna[<?= $nomor ?>]"
-           value="<?= htmlspecialchars($warna) ?>"
-           required>
-
-    <div class="stok-grid">
-        <?php foreach ($ukuranList as $ukuran): ?>
-            <div>
-                <label>Stok <?= $ukuran ?></label>
-                <input type="number"
-                       name="stok[<?= $nomor ?>][<?= $ukuran ?>]"
-                       min="0"
-                       value="<?= (int)($stokList[$ukuran] ?? 0) ?>"
-                       required>
-            </div>
-        <?php endforeach; ?>
-    </div>
-
-</div>
-
-<?php
-$nomor++;
-endforeach;
-?>
-
+    <?php $nomor++; ?>
+<?php endforeach; ?>
 </div>
 
 <button type="button" class="tombol tambah" id="tambahWarna">
     + Tambah Warna
 </button>
 
-<button type="submit" class="tombol simpan">
-    Simpan Perubahan
-</button>
-
+<button type="submit" class="tombol simpan">Simpan Perubahan</button>
 </form>
 
 <p style="margin-top:20px;">
@@ -500,42 +512,35 @@ endforeach;
 </div>
 
 <script>
-let nomorWarna = <?= $nomor ?>;
-
+let nomorWarna = <?= (int)$nomor ?>;
 const daftarWarna = document.getElementById("daftar-warna");
 
 document.getElementById("tambahWarna").addEventListener("click", function () {
-    const index = nomorWarna++;
+    if (daftarWarna.children.length >= 20) {
+        alert("Maksimal 20 warna untuk satu produk.");
+        return;
+    }
 
+    const index = nomorWarna++;
     const kartu = document.createElement("div");
     kartu.className = "warna-card";
 
     kartu.innerHTML = `
         <div class="warna-header">
-            <h3>Warna ${index + 1}</h3>
+            <h3>Warna ${daftarWarna.children.length + 1}</h3>
             <button type="button" class="tombol hapus">Hapus</button>
         </div>
-
         <label>Nama Warna</label>
-        <input type="text" name="warna[${index}]" placeholder="Nama warna" required>
-
+        <input type="text" name="warna[${index}]" maxlength="50"
+               placeholder="Nama warna" required>
         <div class="stok-grid">
-            <div>
-                <label>Stok S</label>
-                <input type="number" name="stok[${index}][S]" min="0" value="0" required>
-            </div>
-            <div>
-                <label>Stok M</label>
-                <input type="number" name="stok[${index}][M]" min="0" value="0" required>
-            </div>
-            <div>
-                <label>Stok L</label>
-                <input type="number" name="stok[${index}][L]" min="0" value="0" required>
-            </div>
-            <div>
-                <label>Stok XL</label>
-                <input type="number" name="stok[${index}][XL]" min="0" value="0" required>
-            </div>
+            ${["S","M","L","XL"].map(ukuran => `
+                <div>
+                    <label>Stok ${ukuran}</label>
+                    <input type="number" name="stok[${index}][${ukuran}]"
+                           min="0" step="1" value="0" required>
+                </div>
+            `).join("")}
         </div>
     `;
 
@@ -545,6 +550,10 @@ document.getElementById("tambahWarna").addEventListener("click", function () {
 daftarWarna.addEventListener("click", function(event) {
     if (event.target.classList.contains("hapus")) {
         event.target.closest(".warna-card").remove();
+
+        Array.from(daftarWarna.children).forEach((kartu, index) => {
+            kartu.querySelector("h3").textContent = "Warna " + (index + 1);
+        });
     }
 });
 </script>

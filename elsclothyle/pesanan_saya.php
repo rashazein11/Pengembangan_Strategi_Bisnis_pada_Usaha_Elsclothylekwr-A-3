@@ -2,7 +2,6 @@
 session_start();
 require_once "config.php";
 
-// Pastikan pelanggan sudah login
 if (!isset($_SESSION["pelanggan_id"])) {
     header("Location: login_pelanggan.php");
     exit;
@@ -10,13 +9,14 @@ if (!isset($_SESSION["pelanggan_id"])) {
 
 $pelanggan_id = (int) $_SESSION["pelanggan_id"];
 
-// Ambil seluruh pesanan milik pelanggan
 $query = "
     SELECT 
         p.id,
         p.total_harga,
         p.metode_pembayaran,
         p.status,
+        p.status_pembayaran,
+        p.status_pengiriman,
         p.dibuat_pada,
         (
             SELECT COUNT(*)
@@ -181,7 +181,7 @@ function tanggalIndonesia($tanggal) {
         .order-info {
             display: grid;
             grid-template-columns: repeat(3, 1fr);
-            gap: 15px;
+            gap: 18px;
             padding: 20px 0;
         }
 
@@ -194,6 +194,7 @@ function tanggalIndonesia($tanggal) {
         .info-value {
             font-size: 14px;
             font-weight: bold;
+            line-height: 1.5;
         }
 
         .order-footer {
@@ -300,7 +301,7 @@ function tanggalIndonesia($tanggal) {
                         <div class="info-label">Metode Pembayaran</div>
                         <div class="info-value">
                             <?= htmlspecialchars(
-                                $item["metode_pembayaran"]
+                                $item["metode_pembayaran"] ?? "-"
                             ); ?>
                         </div>
                     </div>
@@ -309,6 +310,28 @@ function tanggalIndonesia($tanggal) {
                         <div class="info-label">Total Pembayaran</div>
                         <div class="info-value">
                             <?= rupiah($item["total_harga"]); ?>
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="info-label">Status Pembayaran</div>
+                        <div class="info-value">
+                            <span class="status">
+                                <?= htmlspecialchars(
+                                    $item["status_pembayaran"] ?? "Menunggu Pembayaran"
+                                ); ?>
+                            </span>
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="info-label">Status Pengiriman</div>
+                        <div class="info-value">
+                            <span class="status">
+                                <?= htmlspecialchars(
+                                    $item["status_pengiriman"] ?? "Belum Diproses"
+                                ); ?>
+                            </span>
                         </div>
                     </div>
 

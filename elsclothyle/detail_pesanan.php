@@ -15,7 +15,7 @@ if (!$pesanan_id || $pesanan_id <= 0) {
     exit;
 }
 
-// Ambil pesanan hanya jika dimiliki pelanggan yang sedang login
+// Ambil pesanan milik pelanggan yang sedang login
 $query = "
     SELECT *
     FROM pesanan
@@ -35,7 +35,7 @@ if (!$pesanan) {
     exit;
 }
 
-// Ambil detail produk pesanan
+// Ambil detail produk
 $queryDetail = "
     SELECT *
     FROM detail_pesanan
@@ -50,12 +50,46 @@ $stmtDetail->execute();
 $detail = $stmtDetail->get_result()->fetch_all(MYSQLI_ASSOC);
 $stmtDetail->close();
 
+// Ambil riwayat pesanan dan pengiriman
+$queryRiwayat = "
+    SELECT status, keterangan, dibuat_pada
+    FROM riwayat_pesanan
+    WHERE pesanan_id = ?
+    ORDER BY dibuat_pada ASC, id ASC
+";
+
+$stmtRiwayat = $conn->prepare($queryRiwayat);
+$stmtRiwayat->bind_param("i", $pesanan_id);
+$stmtRiwayat->execute();
+
+$riwayat = $stmtRiwayat->get_result()->fetch_all(MYSQLI_ASSOC);
+$stmtRiwayat->close();
+
 function rupiah($angka) {
     return "Rp " . number_format((float)$angka, 0, ",", ".");
 }
 
 function tanggalIndonesia($tanggal) {
     return date("d-m-Y H:i", strtotime($tanggal));
+}
+
+function e($value) {
+    return htmlspecialchars((string)$value, ENT_QUOTES, "UTF-8");
+}
+
+// Foto hanya ditampilkan jika status pengiriman sudah Selesai
+$fotoBukti = null;
+
+if (
+    ($pesanan["status_pengiriman"] ?? "") === "Selesai" &&
+    !empty($pesanan["foto_bukti_penerimaan"])
+) {
+    $namaFoto = basename($pesanan["foto_bukti_penerimaan"]);
+    $pathFoto = __DIR__ . "/uploads/bukti_penerimaan/" . $namaFoto;
+
+    if (is_file($pathFoto)) {
+        $fotoBukti = "uploads/bukti_penerimaan/" . rawurlencode($namaFoto);
+    }
 }
 ?>
 
@@ -236,6 +270,80 @@ function tanggalIndonesia($tanggal) {
             font-size: 18px;
         }
 
+        .timeline {
+            position: relative;
+            padding-left: 10px;
+        }
+
+        .timeline-item {
+            position: relative;
+            padding: 0 0 25px 30px;
+            border-left: 2px solid var(--border);
+        }
+
+        .timeline-item:last-child {
+            border-left-color: transparent;
+            padding-bottom: 0;
+        }
+
+        .timeline-dot {
+            position: absolute;
+            left: -8px;
+            top: 0;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: var(--primary);
+            border: 3px solid var(--surface);
+            box-shadow: 0 0 0 1px var(--primary);
+        }
+
+        .timeline-status {
+            font-size: 14px;
+            font-weight: bold;
+            margin-bottom: 6px;
+        }
+
+        .timeline-date {
+            color: var(--muted);
+            font-size: 12px;
+            margin-bottom: 7px;
+        }
+
+        .timeline-description {
+            color: var(--muted);
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        .empty-history {
+            color: var(--muted);
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        .foto-bukti {
+            width: 100%;
+            max-width: 600px;
+        }
+
+        .foto-bukti img {
+            display: block;
+            width: 100%;
+            max-height: 450px;
+            object-fit: contain;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            background: var(--soft);
+        }
+
+        .foto-keterangan {
+            color: var(--muted);
+            font-size: 13px;
+            line-height: 1.6;
+            margin-top: 10px;
+        }
+
         .btn {
             display: inline-block;
             background: var(--primary);
@@ -297,9 +405,7 @@ function tanggalIndonesia($tanggal) {
             <div>
                 <div class="label">Tanggal Pesanan</div>
                 <div class="value">
-                    <?= htmlspecialchars(
-                        tanggalIndonesia($pesanan["dibuat_pada"])
-                    ); ?>
+                    <?= e(tanggalIndonesia($pesanan["dibuat_pada"])); ?>
                 </div>
             </div>
 
@@ -307,7 +413,16 @@ function tanggalIndonesia($tanggal) {
                 <div class="label">Status Pesanan</div>
                 <div class="value">
                     <span class="status">
-                        <?= htmlspecialchars($pesanan["status"]); ?>
+                        <?= e($pesanan["status"]); ?>
+                    </span>
+                </div>
+            </div>
+
+            <div>
+                <div class="label">Status Pembayaran</div>
+                <div class="value">
+                    <span class="status">
+                        <?= e($pesanan["status_pembayaran"] ?? "Menunggu Pembayaran"); ?>
                     </span>
                 </div>
             </div>
@@ -315,25 +430,44 @@ function tanggalIndonesia($tanggal) {
             <div>
                 <div class="label">Metode Pembayaran</div>
                 <div class="value">
-                    <?= htmlspecialchars(
-                        $pesanan["metode_pembayaran"]
-                    ); ?>
+                    <?= e($pesanan["metode_pembayaran"] ?? "-"); ?>
                 </div>
             </div>
 
             <div>
                 <div class="label">Nomor HP</div>
                 <div class="value">
-                    <?= htmlspecialchars($pesanan["no_hp"]); ?>
+                    <?= e($pesanan["no_hp"]); ?>
                 </div>
             </div>
 
             <div>
                 <div class="label">Alamat Pengiriman</div>
                 <div class="value">
-                    <?= nl2br(htmlspecialchars(
-                        $pesanan["alamat_pengiriman"]
-                    )); ?>
+                    <?= nl2br(e($pesanan["alamat_pengiriman"])); ?>
+                </div>
+            </div>
+
+            <div>
+                <div class="label">Status Pengiriman</div>
+                <div class="value">
+                    <span class="status">
+                        <?= e($pesanan["status_pengiriman"] ?? "Belum Diproses"); ?>
+                    </span>
+                </div>
+            </div>
+
+            <div>
+                <div class="label">Nama Kurir</div>
+                <div class="value">
+                    <?= e($pesanan["nama_kurir"] ?: "Belum ditentukan"); ?>
+                </div>
+            </div>
+
+            <div>
+                <div class="label">Nomor Resi</div>
+                <div class="value">
+                    <?= e($pesanan["nomor_resi"] ?: "Belum tersedia"); ?>
                 </div>
             </div>
 
@@ -341,14 +475,70 @@ function tanggalIndonesia($tanggal) {
                 <div>
                     <div class="label">Catatan</div>
                     <div class="value">
-                        <?= nl2br(htmlspecialchars(
-                            $pesanan["catatan"]
-                        )); ?>
+                        <?= nl2br(e($pesanan["catatan"])); ?>
                     </div>
                 </div>
             <?php endif; ?>
 
         </div>
+    </div>
+
+    <?php if ($fotoBukti !== null): ?>
+        <div class="card">
+            <h2>Foto Bukti Penerimaan Paket</h2>
+
+            <div class="foto-bukti">
+                <img
+                    src="<?= e($fotoBukti); ?>"
+                    alt="Bukti penerimaan paket pesanan"
+                >
+
+                <p class="foto-keterangan">
+                    Berikut adalah foto bukti penerimaan paket yang diunggah oleh admin.
+                </p>
+            </div>
+        </div>
+    <?php endif; ?>
+
+    <div class="card">
+        <h2>Riwayat Pesanan dan Pengiriman</h2>
+
+        <?php if (count($riwayat) > 0): ?>
+
+            <div class="timeline">
+
+                <?php foreach ($riwayat as $item): ?>
+
+                    <div class="timeline-item">
+                        <div class="timeline-dot"></div>
+
+                        <div class="timeline-status">
+                            <?= e($item["status"]); ?>
+                        </div>
+
+                        <div class="timeline-date">
+                            <?= e(tanggalIndonesia($item["dibuat_pada"])); ?>
+                        </div>
+
+                        <?php if (!empty($item["keterangan"])): ?>
+                            <div class="timeline-description">
+                                <?= nl2br(e($item["keterangan"])); ?>
+                            </div>
+                        <?php endif; ?>
+
+                    </div>
+
+                <?php endforeach; ?>
+
+            </div>
+
+        <?php else: ?>
+
+            <p class="empty-history">
+                Belum ada riwayat perubahan status untuk pesanan ini.
+            </p>
+
+        <?php endif; ?>
     </div>
 
     <div class="card">
@@ -361,12 +551,12 @@ function tanggalIndonesia($tanggal) {
                 <div class="product">
                     <div>
                         <div class="product-name">
-                            <?= htmlspecialchars($item["nama_produk"]); ?>
+                            <?= e($item["nama_produk"]); ?>
                         </div>
 
                         <div class="product-detail">
-                            Ukuran: <?= htmlspecialchars($item["ukuran"]); ?><br>
-                            Warna: <?= htmlspecialchars($item["warna"]); ?><br>
+                            Ukuran: <?= e($item["ukuran"]); ?><br>
+                            Warna: <?= e($item["warna"]); ?><br>
                             Harga: <?= rupiah($item["harga"]); ?><br>
                             Jumlah: <?= (int)$item["jumlah"]; ?>
                         </div>

@@ -4,16 +4,32 @@ require_once "config.php";
 
 $error = "";
 
+// Fungsi untuk memvalidasi halaman tujuan setelah login
+function validasiTujuan($tujuan) {
+    $halamanDiizinkan = [
+        "checkout.php",
+        "index.php",
+        "akun.php"
+    ];
+
+    if (in_array($tujuan, $halamanDiizinkan, true)) {
+        return $tujuan;
+    }
+
+    // Izinkan halaman pembayaran dengan ID pesanan yang valid
+    if (preg_match('/^bayar\.php\?id=[1-9][0-9]*$/', $tujuan)) {
+        return $tujuan;
+    }
+
+    return "akun.php";
+}
+
 // Jika pelanggan sudah login, arahkan ke halaman tujuan
 if (isset($_SESSION["pelanggan_id"])) {
     $tujuan = $_SESSION["redirect_after_login"] ?? "akun.php";
+    $tujuan = validasiTujuan($tujuan);
+
     unset($_SESSION["redirect_after_login"]);
-
-    $halamanDiizinkan = ["checkout.php", "index.php", "akun.php"];
-
-    if (!in_array($tujuan, $halamanDiizinkan, true)) {
-        $tujuan = "akun.php";
-    }
 
     header("Location: " . $tujuan);
     exit;
@@ -43,6 +59,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             $pelanggan = $result->fetch_assoc();
 
             if ($pelanggan && password_verify($password, $pelanggan["password"])) {
+
                 session_regenerate_id(true);
 
                 $_SESSION["pelanggan_id"] = $pelanggan["id"];
@@ -50,18 +67,15 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 $_SESSION["pelanggan_email"] = $pelanggan["email"];
 
                 $tujuan = $_SESSION["redirect_after_login"] ?? "akun.php";
+                $tujuan = validasiTujuan($tujuan);
+
                 unset($_SESSION["redirect_after_login"]);
-
-                $halamanDiizinkan = ["checkout.php", "index.php", "akun.php"];
-
-                if (!in_array($tujuan, $halamanDiizinkan, true)) {
-                    $tujuan = "akun.php";
-                }
 
                 $stmt->close();
 
                 header("Location: " . $tujuan);
                 exit;
+
             } else {
                 $error = "Email atau password salah!";
             }

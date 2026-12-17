@@ -110,7 +110,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     $metodePembayaran = $_POST["metode_pembayaran"] ?? "";
     $token = $_POST["csrf_token"] ?? "";
 
-    $metodeTersedia = ["QRIS", "GoPay", "Transfer Bank"];
+    $metodeTersedia = ["QRIS", "Transfer Bank"];
 
     if (!hash_equals($_SESSION["csrf_token"], $token)) {
         $pesanError = "Permintaan tidak valid. Silakan muat ulang halaman.";
@@ -129,189 +129,237 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
     } else {
 
-        $conn->begin_transaction();
+        // Pastikan metode pembayaran tersedia dan aktif
+        $stmtCekMetode = $conn->prepare("
+            SELECT id
+            FROM metode_pembayaran
+            WHERE jenis = ? AND aktif = 1
+            LIMIT 1
+        ");
 
-        try {
-            $items = [];
-            $total = 0;
+        $stmtCekMetode->bind_param("s", $metodePembayaran);
+        $stmtCekMetode->execute();
 
-            // Periksa ulang harga dan stok dari database
-            $stmt = $conn->prepare("
-                SELECT
-                    v.id AS variasi_id,
-                    v.produk_id,
-                    v.ukuran,
-                    v.warna,
-                    v.stok,
-                    p.nama_produk,
-                    p.harga
-                FROM variasi_produk v
-                JOIN produk p ON p.id = v.produk_id
-                WHERE v.id = ? AND p.aktif = 1
-                FOR UPDATE
-            ");
+        $metodeAktif = $stmtCekMetode->get_result()->fetch_assoc();
+        $stmtCekMetode->close();
 
-            foreach ($_SESSION["keranjang"] as $variasiId => $jumlah) {
+        if (!$metodeAktif) {
+            $pesanError = "Metode pembayaran yang dipilih belum tersedia. Silakan pilih metode lain.";
 
-                $variasiId = (int) $variasiId;
-                $jumlah = (int) $jumlah;
+        } else {
 
-                if ($variasiId < 1 || $jumlah < 1) {
-                    throw new Exception("Jumlah produk tidak valid.");
+            $conn->begin_transaction();
+
+            try {
+                $items = [];
+                $total = 0;
+
+                // Periksa ulang harga dan stok dari database
+                $stmt = $conn->prepare("
+                    SELECT
+                        v.id AS variasi_id,
+                        v.produk_id,
+                        v.ukuran,
+                        v.warna,
+                        v.stok,
+                        p.nama_produk,
+                        p.harga
+                    FROM variasi_produk v
+                    JOIN produk p ON p.id = v.produk_id
+                    WHERE v.id = ? AND p.aktif = 1
+                    FOR UPDATE
+                ");
+
+                foreach ($_SESSION["keranjang"] as $variasiId => $jumlah) {
+
+                    $variasiId = (int) $variasiId;
+                    $jumlah = (int) $jumlah;
+
+                    if ($variasiId < 1 || $jumlah < 1) {
+                        throw new Exception("Jumlah produk tidak valid.");
+                    }
+
+                    $stmt->bind_param("i", $variasiId);
+                    $stmt->execute();
+
+                    $produk = $stmt->get_result()->fetch_assoc();
+
+                    if (!$produk) {
+                        throw new Exception(
+                            "Ada produk yang sudah tidak tersedia."
+                        );
+                    }
+
+                    if ($jumlah > (int) $produk["stok"]) {
+                        throw new Exception(
+                            "Stok " . $produk["nama_produk"] .
+                            " tidak mencukupi. Silakan periksa keranjang."
+                        );
+                    }
+
+                    $produk["jumlah"] = $jumlah;
+                    $produk["subtotal"] = (float) $produk["harga"] * $jumlah;
+
+                    $items[] = $produk;
+                    $total += $produk["subtotal"];
                 }
 
-                $stmt->bind_param("i", $variasiId);
-                $stmt->execute();
+                $stmt->close();
 
-                $produk = $stmt->get_result()->fetch_assoc();
-
-                if (!$produk) {
+                if (empty($items)) {
                     throw new Exception(
-                        "Ada produk yang sudah tidak tersedia."
+                        "Keranjang kosong atau produk tidak tersedia."
                     );
                 }
 
-                if ($jumlah > (int) $produk["stok"]) {
-                    throw new Exception(
-                        "Stok " . $produk["nama_produk"] .
-                        " tidak mencukupi. Silakan periksa keranjang."
-                    );
-                }
+                // Status awal pesanan
+                $status = "Menunggu Pembayaran";
+                $statusPembayaran = "Menunggu Pembayaran";
+                $statusPengiriman = "Belum Diproses";
 
-                $produk["jumlah"] = $jumlah;
-                $produk["subtotal"] = (float) $produk["harga"] * $jumlah;
+                // Simpan pesanan
+                $stmtPesanan = $conn->prepare("
+                    INSERT INTO pesanan (
+                        pelanggan_id,
+                        total_harga,
+                        metode_pembayaran,
+                        alamat_pengiriman,
+                        no_hp,
+                        catatan,
+                        status,
+                        status_pembayaran,
+                        status_pengiriman
+                    )
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ");
 
-                $items[] = $produk;
-                $total += $produk["subtotal"];
-            }
-
-            $stmt->close();
-
-            if (empty($items)) {
-                throw new Exception(
-                    "Keranjang kosong atau produk tidak tersedia."
+                $stmtPesanan->bind_param(
+                    "idsssssss",
+                    $pelangganId,
+                    $total,
+                    $metodePembayaran,
+                    $alamat,
+                    $noHp,
+                    $catatan,
+                    $status,
+                    $statusPembayaran,
+                    $statusPengiriman
                 );
-            }
 
-            // Simpan pesanan
-            $status = "Menunggu Pembayaran";
+                $stmtPesanan->execute();
+                $pesananId = $conn->insert_id;
+                $stmtPesanan->close();
 
-            $stmtPesanan = $conn->prepare("
-                INSERT INTO pesanan (
-                    pelanggan_id,
-                    total_harga,
-                    metode_pembayaran,
-                    alamat_pengiriman,
-                    no_hp,
-                    catatan,
-                    status
-                )
-                VALUES (?, ?, ?, ?, ?, ?, ?)
-            ");
+                // Simpan detail pesanan
+                $stmtDetail = $conn->prepare("
+                    INSERT INTO detail_pesanan (
+                        pesanan_id,
+                        produk_id,
+                        variasi_id,
+                        nama_produk,
+                        ukuran,
+                        warna,
+                        harga,
+                        jumlah,
+                        subtotal
+                    )
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ");
 
-            $stmtPesanan->bind_param(
-                "idsssss",
-                $pelangganId,
-                $total,
-                $metodePembayaran,
-                $alamat,
-                $noHp,
-                $catatan,
-                $status
-            );
+                // Kurangi stok
+                $stmtStok = $conn->prepare("
+                    UPDATE variasi_produk
+                    SET stok = stok - ?
+                    WHERE id = ? AND stok >= ?
+                ");
 
-            $stmtPesanan->execute();
-            $pesananId = $conn->insert_id;
-            $stmtPesanan->close();
+                foreach ($items as $item) {
 
-            // Simpan detail pesanan
-            $stmtDetail = $conn->prepare("
-                INSERT INTO detail_pesanan (
-                    pesanan_id,
-                    produk_id,
-                    variasi_id,
-                    nama_produk,
-                    ukuran,
-                    warna,
-                    harga,
-                    jumlah,
-                    subtotal
-                )
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-            ");
+                    $produkId = (int) $item["produk_id"];
+                    $variasiId = (int) $item["variasi_id"];
+                    $namaProduk = $item["nama_produk"];
+                    $ukuran = $item["ukuran"];
+                    $warna = $item["warna"];
+                    $harga = (float) $item["harga"];
+                    $jumlah = (int) $item["jumlah"];
+                    $subtotal = (float) $item["subtotal"];
 
-            // Kurangi stok
-            $stmtStok = $conn->prepare("
-                UPDATE variasi_produk
-                SET stok = stok - ?
-                WHERE id = ? AND stok >= ?
-            ");
+                    $stmtDetail->bind_param(
+                        "iiisssdid",
+                        $pesananId,
+                        $produkId,
+                        $variasiId,
+                        $namaProduk,
+                        $ukuran,
+                        $warna,
+                        $harga,
+                        $jumlah,
+                        $subtotal
+                    );
 
-            foreach ($items as $item) {
+                    $stmtDetail->execute();
 
-                $produkId = (int) $item["produk_id"];
-                $variasiId = (int) $item["variasi_id"];
-                $namaProduk = $item["nama_produk"];
-                $ukuran = $item["ukuran"];
-                $warna = $item["warna"];
-                $harga = (float) $item["harga"];
-                $jumlah = (int) $item["jumlah"];
-                $subtotal = (float) $item["subtotal"];
+                    $stmtStok->bind_param(
+                        "iii",
+                        $jumlah,
+                        $variasiId,
+                        $jumlah
+                    );
 
-                $stmtDetail->bind_param(
-                    "iiisssdid",
+                    $stmtStok->execute();
+
+                    if ($stmtStok->affected_rows !== 1) {
+                        throw new Exception(
+                            "Gagal memperbarui stok produk."
+                        );
+                    }
+                }
+
+                $stmtDetail->close();
+                $stmtStok->close();
+
+                // Simpan riwayat awal pesanan
+                $keteranganRiwayat = "Pesanan berhasil dibuat.";
+
+                $stmtRiwayat = $conn->prepare("
+                    INSERT INTO riwayat_pesanan (
+                        pesanan_id,
+                        status,
+                        keterangan
+                    )
+                    VALUES (?, ?, ?)
+                ");
+
+                $stmtRiwayat->bind_param(
+                    "iss",
                     $pesananId,
-                    $produkId,
-                    $variasiId,
-                    $namaProduk,
-                    $ukuran,
-                    $warna,
-                    $harga,
-                    $jumlah,
-                    $subtotal
+                    $status,
+                    $keteranganRiwayat
                 );
 
-                $stmtDetail->execute();
+                $stmtRiwayat->execute();
+                $stmtRiwayat->close();
 
-                $stmtStok->bind_param(
-                    "iii",
-                    $jumlah,
-                    $variasiId,
-                    $jumlah
-                );
+                // Selesaikan transaksi
+                $conn->commit();
 
-                $stmtStok->execute();
+                // Kosongkan keranjang
+                unset($_SESSION["keranjang"]);
 
-                if ($stmtStok->affected_rows !== 1) {
-                    throw new Exception(
-                        "Gagal memperbarui stok produk."
-                    );
-                }
+                // Arahkan ke halaman pembayaran
+                header("Location: bayar.php?id=" . $pesananId);
+                exit;
+
+            } catch (Throwable $e) {
+
+                $conn->rollback();
+
+                error_log("Checkout error: " . $e->getMessage());
+
+                $pesanError = $e instanceof Exception
+                    ? $e->getMessage()
+                    : "Terjadi kesalahan saat membuat pesanan.";
             }
-
-            $stmtDetail->close();
-            $stmtStok->close();
-
-            // Selesaikan transaksi
-            $conn->commit();
-
-            // Kosongkan keranjang
-            unset($_SESSION["keranjang"]);
-
-            // Arahkan ke halaman pembayaran
-            header("Location: bayar.php?id=" . $pesananId);
-            exit;
-
-        } catch (Throwable $e) {
-
-            $conn->rollback();
-
-            // Catat error untuk pemeriksaan server
-            error_log("Checkout error: " . $e->getMessage());
-
-            $pesanError = $e instanceof Exception
-                ? $e->getMessage()
-                : "Terjadi kesalahan saat membuat pesanan.";
         }
     }
 }
@@ -587,7 +635,7 @@ $_SESSION["keranjang"] = $dataKeranjang["keranjangValid"];
 
     <?php if ($pesanError !== ""): ?>
         <div class="error">
-            <?= htmlspecialchars($pesanError) ?>
+            <?= htmlspecialchars($pesanError, ENT_QUOTES, "UTF-8") ?>
         </div>
     <?php endif; ?>
 
@@ -606,7 +654,7 @@ $_SESSION["keranjang"] = $dataKeranjang["keranjangValid"];
             <input
                 type="hidden"
                 name="csrf_token"
-                value="<?= htmlspecialchars($_SESSION["csrf_token"]) ?>"
+                value="<?= htmlspecialchars($_SESSION["csrf_token"], ENT_QUOTES, "UTF-8") ?>"
             >
 
             <div class="panel">
@@ -616,14 +664,14 @@ $_SESSION["keranjang"] = $dataKeranjang["keranjangValid"];
                 <label>Nama Pelanggan</label>
                 <input
                     type="text"
-                    value="<?= htmlspecialchars($pelanggan["nama"]) ?>"
+                    value="<?= htmlspecialchars($pelanggan["nama"], ENT_QUOTES, "UTF-8") ?>"
                     disabled
                 >
 
                 <label>Email</label>
                 <input
                     type="email"
-                    value="<?= htmlspecialchars($pelanggan["email"]) ?>"
+                    value="<?= htmlspecialchars($pelanggan["email"], ENT_QUOTES, "UTF-8") ?>"
                     disabled
                 >
 
@@ -631,7 +679,7 @@ $_SESSION["keranjang"] = $dataKeranjang["keranjangValid"];
                 <input
                     type="tel"
                     name="no_hp"
-                    value="<?= htmlspecialchars($_POST["no_hp"] ?? $pelanggan["no_hp"] ?? "") ?>"
+                    value="<?= htmlspecialchars($_POST["no_hp"] ?? $pelanggan["no_hp"] ?? "", ENT_QUOTES, "UTF-8") ?>"
                     placeholder="Masukkan nomor HP"
                     maxlength="20"
                     required
@@ -643,14 +691,14 @@ $_SESSION["keranjang"] = $dataKeranjang["keranjangValid"];
                     maxlength="1000"
                     placeholder="Masukkan alamat lengkap"
                     required
-                ><?= htmlspecialchars($_POST["alamat"] ?? $pelanggan["alamat"] ?? "") ?></textarea>
+                ><?= htmlspecialchars($_POST["alamat"] ?? $pelanggan["alamat"] ?? "", ENT_QUOTES, "UTF-8") ?></textarea>
 
                 <label>Catatan (Opsional)</label>
                 <textarea
                     name="catatan"
                     maxlength="1000"
                     placeholder="Catatan tambahan untuk pesanan"
-                ><?= htmlspecialchars($_POST["catatan"] ?? "") ?></textarea>
+                ><?= htmlspecialchars($_POST["catatan"] ?? "", ENT_QUOTES, "UTF-8") ?></textarea>
 
             </div>
 
@@ -668,11 +716,6 @@ $_SESSION["keranjang"] = $dataKeranjang["keranjangValid"];
                         QRIS
                     </option>
 
-                    <option value="GoPay"
-                        <?= (($_POST["metode_pembayaran"] ?? "") === "GoPay") ? "selected" : "" ?>>
-                        GoPay
-                    </option>
-
                     <option value="Transfer Bank"
                         <?= (($_POST["metode_pembayaran"] ?? "") === "Transfer Bank") ? "selected" : "" ?>>
                         Transfer Bank
@@ -680,7 +723,8 @@ $_SESSION["keranjang"] = $dataKeranjang["keranjangValid"];
                 </select>
 
                 <p class="info-pembayaran">
-                    Pembayaran dilakukan melalui halaman simulasi setelah pesanan dibuat.
+                    Setelah pesanan dibuat, kamu akan diarahkan ke halaman pembayaran
+                    untuk melihat instruksi pembayaran dan mengunggah bukti pembayaran.
                 </p>
 
             </div>
@@ -695,13 +739,13 @@ $_SESSION["keranjang"] = $dataKeranjang["keranjangValid"];
 
                         <div>
                             <strong>
-                                <?= htmlspecialchars($item["nama_produk"]) ?>
+                                <?= htmlspecialchars($item["nama_produk"], ENT_QUOTES, "UTF-8") ?>
                             </strong>
 
                             <div class="detail-item">
-                                Ukuran: <?= htmlspecialchars($item["ukuran"]) ?>
+                                Ukuran: <?= htmlspecialchars($item["ukuran"], ENT_QUOTES, "UTF-8") ?>
                                 <br>
-                                Warna: <?= htmlspecialchars($item["warna"]) ?>
+                                Warna: <?= htmlspecialchars($item["warna"], ENT_QUOTES, "UTF-8") ?>
                                 <br>
                                 Jumlah: <?= (int) $item["jumlah"] ?>
                             </div>
