@@ -2,7 +2,7 @@
 
 Laporan ini disusun untuk memenuhi progres **Projek Mata Kuliah Kewirausahaan (A)**.
 
-**Dosen Pengampu:** Adi Wahyu Pribadi, S.Si., M.Kom
+**Dosen Pengampu:** Adi Wahyu Pribadi, S.Si., M.Kom.
 
 ## Kelompok 3
 
@@ -16,31 +16,56 @@ Laporan ini disusun untuk memenuhi progres **Projek Mata Kuliah Kewirausahaan (A
 
 **Program Studi S1 Teknik Informatika**  
 **Fakultas Teknik – Universitas Pancasila**  
-**2026/2027**
+**Tahun Akademik 2026/2027**
+
+---
+
+## Daftar Isi
+
+1. [Link Projek](#-link-projek)
+2. [Profil Usaha](#-profil-usaha)
+3. [Latar Belakang](#-latar-belakang)
+4. [Tujuan](#-tujuan)
+5. [Wawancara](#-wawancara)
+6. [Hasil Wawancara](#-hasil-wawancara)
+7. [Analisis Masalah](#-analisis-masalah)
+8. [Validasi Owner](#-validasi-owner)
+9. [Strategi Pengembangan Bisnis](#-strategi-pengembangan-bisnis)
+10. [Solusi](#-solusi)
+11. [Evaluasi](#-evaluasi)
+12. [Kaitan dengan Kewirausahaan](#-kaitan-dengan-kewirausahaan)
+13. [Sistem Monetisasi](#-sistem-monetisasi)
+14. [Kontribusi Kelompok](#-kontribusi-kelompok)
+15. [Teknologi yang Digunakan](#-teknologi-yang-digunakan)
+16. [Fitur Website](#-fitur-website)
+17. [Struktur Proyek](#-struktur-proyek)
+18. [Persyaratan](#️-persyaratan)
+19. [Cara Menjalankan Website](#-cara-menjalankan-website)
+20. [Dokumentasi](#-dokumentasi-projek)
+21. [Catatan](#-catatan)
 
 ---
 
 ## 🔗 Link Projek
-### Link Wawancara Terdapat DI Google Drive
 
-- **Google Drive:** : https://drive.google.com/drive/folders/1l9HxecyrA1vsX_SwUmPgX4mTaRQPAwB-
-- **Google Drive:** : https://drive.google.com/drive/folders/1fAETcaLdRFaDfGEX1EnkFQKeETz4_MV-?usp=sharing <- PPT
-- **Google Docs:** https://docs.google.com/document/d/1edbMe8-qEBvCAVntM3VigOk1SkZz0f0W7y7ZwwirqR4/edit?usp=drivesdk 
+- **Google Drive – Dokumentasi Wawancara:** [Lihat Dokumentasi](https://drive.google.com/drive/folders/1l9HxecyrA1vsX_SwUmPgX4mTaRQPAwB-)
+- **Google Drive – Presentasi (PPT):** [Lihat Presentasi](https://drive.google.com/drive/folders/1fAETcaLdRFaDfGEX1EnkFQKeETz4_MV-?usp=sharing)
+- **Google Docs – Laporan:** [Lihat Laporan](https://docs.google.com/document/d/1edbMe8-qEBvCAVntM3VigOk1SkZz0f0W7y7ZwwirqR4/edit?usp=drivesdk)
 
 ---
 
 ## Profil Usaha
 
-**Nama Usaha:** Elsclothyle  
-**Jenis Usaha:** Fashion / Pakaian  
-**Sistem Penjualan:** Online dan Live Selling  
-**Toko Offline:** Belum tersedia
+| Keterangan | Informasi |
+|---|---|
+| Nama Usaha | Elsclothyle |
+| Jenis Usaha | Fashion / Pakaian |
+| Sistem Penjualan | Online dan Live Selling |
+| Toko Offline | Belum tersedia |
 
-Elsclothyle merupakan usaha di bidang fashion yang melakukan penjualan secara online dan melalui live selling. Kegiatan bisnis melibatkan beberapa bagian, yaitu **kurir, packing, host live, dan admin**.
+Elsclothyle merupakan usaha di bidang fashion yang melakukan penjualan secara online dan melalui live selling. Kegiatan bisnis melibatkan beberapa bagian, yaitu kurir, packing, host live, dan admin.
 
-Proyek ini dilakukan untuk mengembangkan usaha yang sudah berjalan dengan cara menemukan masalah nyata dalam kegiatan bisnis, kemudian menganalisisnya untuk menemukan peluang dan menentukan strategi pengembangan yang sesuai.
-
----
+Proyek ini dilakukan untuk mengembangkan usaha yang sudah berjalan dengan cara menemukan masalah dalam kegiatan bisnis, menganalisis permasalahan tersebut, kemudian menentukan strategi pengembangan yang sesuai.
 
 ## Latar Belakang
 
@@ -48,9 +73,7 @@ Pengembangan bisnis tidak selalu harus dilakukan dengan membuat usaha baru. Usah
 
 Elsclothyle dipilih sebagai objek karena telah memiliki kegiatan bisnis yang berjalan, mulai dari promosi dan live selling, menerima pesanan, menyiapkan barang, hingga mengirimkan pesanan kepada customer.
 
-Kelompok melakukan wawancara kepada pihak yang terlibat langsung dalam kegiatan bisnis untuk mengetahui masalah yang benar-benar terjadi.
-
----
+Kelompok melakukan wawancara kepada pihak yang terlibat langsung dalam kegiatan bisnis untuk mengetahui masalah dan kendala yang terjadi.
 
 ## Tujuan
 
@@ -63,13 +86,11 @@ Proyek ini bertujuan untuk:
 - Menentukan strategi bisnis yang sesuai.
 - Membuat dan menguji solusi yang dapat membantu pengembangan usaha.
 
----
-
 ## Wawancara
 
 Wawancara dilakukan kepada lima pihak yang berhubungan langsung dengan kegiatan bisnis Elsclothyle.
 
-| No. | Narasumber | Fokus |
+| No. | Narasumber | Fokus Wawancara |
 |---|---|---|
 | 1 | Kurir | Kendala proses pengiriman |
 | 2 | Packing | Kendala menyiapkan pesanan |
@@ -80,15 +101,14 @@ Wawancara dilakukan kepada lima pihak yang berhubungan langsung dengan kegiatan 
 **Owner Elsclothyle** digunakan sebagai pihak validasi terhadap masalah yang ditemukan dan strategi yang akan dikembangkan.
 
 ### Pertanyaan Wawancara
+
 1. **Host Live:** Apa kesulitan yang paling sering kamu alami saat melakukan live selling?
 2. **Admin Chat:** Apa kendala yang paling sering kamu alami saat melayani chat customer?
 3. **Packing:** Apa kesulitan yang kamu alami saat melakukan proses packing pesanan?
 4. **Kurir/Pengiriman:** Apa kendala yang biasanya terjadi saat mengantarkan barang belanjaan ke Elsclothyle?
 5. **Customer:** Apa kesulitan yang biasanya kamu alami saat membeli produk Elsclothyle, terutama saat live?
 
----
-
-## Hasil Wawancara 
+## 📋 Hasil Wawancara
 
 ### Host Live
 
@@ -110,9 +130,7 @@ Barang dari supplier perlu dicek kembali ketika datang, terutama jika jumlahnya 
 
 Customer terkadang kesulitan mendapatkan barang yang diinginkan karena stok terbatas. Customer juga harus bertanya mengenai ketersediaan warna dan ukuran, terutama ketika live sedang ramai.
 
----
-
-## Analisis Masalah
+## 🔍 Analisis Masalah
 
 Dari hasil wawancara, ditemukan beberapa masalah seperti:
 
@@ -120,7 +138,7 @@ Dari hasil wawancara, ditemukan beberapa masalah seperti:
 - Host live harus bertanya kepada admin mengenai stok.
 - Admin menerima banyak pertanyaan customer mengenai stok, warna, dan ukuran.
 - Packing harus melakukan pengecekan pesanan satu per satu.
-- Risiko kesalahan ukuran, warna, dan kode barang.
+- Risiko kesalahan ukuran, warna, atau kode barang.
 - Customer kesulitan mengetahui ketersediaan produk secara langsung.
 
 Dari kelima narasumber, ditemukan pola masalah yang saling berhubungan, yaitu **pengelolaan dan penyampaian informasi stok barang**.
@@ -129,15 +147,13 @@ Dari kelima narasumber, ditemukan pola masalah yang saling berhubungan, yaitu **
 
 > **Belum optimalnya pengelolaan dan penyampaian informasi stok barang Elsclothyle sehingga proses live selling, pelayanan customer, dan pengelolaan pesanan menjadi kurang efisien.**
 
-Masalah ini selanjutnya akan divalidasi kepada owner Elsclothyle.
+Masalah ini selanjutnya divalidasi kepada owner Elsclothyle.
 
----
-
-## Validasi Owner
+## ✅ Validasi Owner
 
 Validasi dilakukan untuk memastikan bahwa masalah yang ditemukan benar-benar sesuai dengan kondisi bisnis Elsclothyle.
 
-Hal yang akan divalidasi:
+Hal yang divalidasi meliputi:
 
 - Apakah pengelolaan stok menjadi kendala dalam kegiatan bisnis?
 - Apakah masalah stok berpengaruh terhadap live selling dan pelayanan customer?
@@ -145,62 +161,89 @@ Hal yang akan divalidasi:
 - Apakah dibutuhkan sistem pengelolaan stok yang lebih terpusat?
 - Apakah solusi sistem informasi stok memungkinkan untuk diterapkan?
 
----
+## 💡 Strategi Pengembangan Bisnis
 
-## Strategi Pengembangan Bisnis
-
-Strategi yang direncanakan adalah **meningkatkan efisiensi pengelolaan stok dan pelayanan customer melalui informasi stok yang lebih terpusat dan mudah diakses**.
+Strategi yang dikembangkan adalah **meningkatkan efisiensi pengelolaan stok dan pelayanan customer melalui sistem informasi berbasis website**.
 
 Strategi ini diharapkan dapat membantu:
 
-- **Host Live** → mengetahui stok dengan lebih cepat.
-- **Admin** → memberikan informasi kepada customer dengan lebih mudah.
-- **Packing** → mengurangi risiko kesalahan pesanan.
-- **Customer** → mengetahui ketersediaan produk dengan lebih mudah.
+- **Host Live:** Mengetahui informasi produk dan stok dengan lebih cepat.
+- **Admin:** Mengelola produk dan pesanan dengan lebih mudah.
+- **Packing:** Mencocokkan barang dengan data pesanan.
+- **Customer:** Melihat produk dan memperoleh informasi ketersediaan produk dengan lebih mudah.
 
----
+## 💻 Solusi
 
-## Solusi
+Solusi yang dibuat adalah **website Elsclothyle**, yaitu prototipe sistem e-commerce yang mendukung kegiatan penjualan dan pengelolaan pesanan.
 
-Solusi yang direncanakan adalah membuat **website pendukung pengelolaan stok dan penjualan Elsclothyle**.
-
-Website ini bukan toko online baru, tetapi sistem pendukung untuk kegiatan bisnis yang sudah berjalan.
+Website ini menjadi media untuk menampilkan produk, membantu proses pemesanan, serta menyediakan pengelolaan produk dan transaksi melalui halaman admin.
 
 ### Fitur Utama
 
 #### 1. Data Produk
 
-- Kode barang
-- Nama barang
-- Warna
-- Ukuran
-- Jumlah stok
+- Menampilkan daftar produk.
+- Menampilkan detail produk.
+- Menyediakan informasi nama, kategori, harga, dan foto produk.
 
-#### 2. Pengelolaan Stok
+#### 2. Pengelolaan Produk
 
-- Menambah stok
-- Mengurangi stok
-- Memperbarui stok
+- Menambahkan produk.
+- Mengubah informasi produk.
+- Menghapus produk.
+- Mengelola status produk.
 
-#### 3. Pengecekan Stok
+#### 3. Keranjang dan Pemesanan
 
-- Admin dapat melihat stok.
-- Host live dapat melihat stok tanpa harus selalu bertanya kepada admin.
+- Menambahkan produk ke keranjang.
+- Melihat isi keranjang.
+- Melakukan checkout.
+- Mengisi alamat dan nomor telepon pengiriman.
 
-#### 4. Data Pesanan
+#### 4. Akun Pelanggan
 
-- Mencatat pesanan.
-- Membantu packing mencocokkan barang dengan pesanan.
+- Registrasi pelanggan.
+- Login dan logout.
+- Melihat informasi akun.
+- Melihat riwayat pesanan.
+- Melihat detail pesanan.
 
-#### 5. Informasi Produk
+#### 5. Pembayaran
 
-Membantu customer mengetahui ketersediaan produk.
+- Memilih metode pembayaran QRIS.
+- Memilih metode transfer bank.
+- Mengunggah bukti pembayaran.
+- Melihat status pembayaran.
 
----
+#### 6. Pengelolaan Pesanan Admin
 
-## Evaluasi
+- Melihat daftar pesanan.
+- Melihat detail pesanan.
+- Memeriksa bukti pembayaran.
+- Memverifikasi atau menolak pembayaran.
 
-Keberhasilan solusi akan dievaluasi melalui:
+#### 7. Pengelolaan Pengiriman
+
+- Memperbarui status pengiriman.
+- Mengisi informasi kurir.
+- Mengisi nomor resi.
+- Mengelola tahapan pengiriman.
+- Mengunggah foto bukti penerimaan.
+
+#### 8. Pengelolaan Pelanggan
+
+- Melihat daftar pelanggan.
+- Melihat detail informasi pelanggan.
+
+#### 9. Pengaturan Metode Pembayaran
+
+- Mengatur informasi rekening bank.
+- Mengunggah gambar QRIS.
+- Mengaktifkan atau menonaktifkan metode pembayaran.
+
+## 📊 Evaluasi
+
+Keberhasilan solusi dapat dievaluasi melalui:
 
 - Waktu host live dalam mengetahui stok.
 - Kecepatan admin menjawab pertanyaan stok.
@@ -209,9 +252,7 @@ Keberhasilan solusi akan dievaluasi melalui:
 - Kemudahan customer mengetahui ketersediaan produk.
 - Perubahan jumlah pesanan atau transaksi sebelum dan setelah solusi diterapkan.
 
----
-
-## Kaitan dengan Kewirausahaan
+## 📚 Kaitan dengan Kewirausahaan
 
 Proyek ini menerapkan konsep kewirausahaan dengan mengembangkan usaha yang sudah berjalan berdasarkan masalah nyata.
 
@@ -219,57 +260,140 @@ Alur pengembangan:
 
 **Masalah → Peluang → Strategi Bisnis → Solusi → Pengujian → Dampak Bisnis**
 
-Kelompok tidak hanya membuat website, tetapi menggunakan teknologi sebagai **alat untuk menciptakan nilai dan membantu meningkatkan efisiensi bisnis Elsclothyle**.
+Kelompok tidak hanya membuat website, tetapi menggunakan teknologi sebagai alat untuk menciptakan nilai dan membantu meningkatkan efisiensi bisnis Elsclothyle.
 
----
+## 💰 Sistem Monetisasi
 
-## Sistem Monetasi 
+### Monetisasi Utama
 
-Monetisasi
-Monetisasi utama (dampak langsung ke usaha):
-Penjualan naik: informasi stok yang cepat membuat customer lebih yakin
-checkout saat live dan tidak lama menunggu balasan chat.
-Biaya turun: kesalahan ukuran, warna, dan kode berkurang, sehingga
-retur, kirim ulang, dan waktu pengecekan manual ikut berkurang.
+Dampak langsung yang diharapkan terhadap usaha:
 
-Pengembangan lanjutan (pendapatan tambahan):
-Fitur katalog dan pre-order untuk penjualan di luar sesi live.
-Layanan sistem stok untuk UMKM fashion lain (langganan bulanan atau
-biaya setup).
-Indikator keberhasilan:
-Omzet per sesi live, jumlah retur, waktu cek stok, dan repeat order
-customer.
+- **Peningkatan penjualan:** Informasi produk dan stok yang lebih mudah diakses dapat membantu customer mengambil keputusan pembelian.
+- **Pengurangan biaya operasional:** Pengelolaan pesanan yang lebih teratur dapat mengurangi risiko kesalahan ukuran, warna, dan kode barang.
+- **Efisiensi pelayanan:** Admin dapat mengakses informasi produk dan pesanan melalui sistem.
 
----
+### Pengembangan Lanjutan
 
-## Kontribusi Kelompok
+- Fitur katalog dan pre-order untuk penjualan di luar sesi live.
+- Pengembangan sistem stok untuk UMKM fashion lainnya.
+- Layanan sistem informasi stok dengan biaya setup atau langganan.
+
+### Indikator Keberhasilan
+
+- Omzet per sesi live.
+- Jumlah retur.
+- Waktu pengecekan stok.
+- Jumlah kesalahan pesanan.
+- Repeat order customer.
+
+## 👥 Kontribusi Kelompok
 
 | No. | Nama | NPM | Kontribusi |
 |---|---|---|---|
 | 1 | Elsa Setia Marcsa | 4524210030 | |
-| 2 | Ririn Verdawati | 4524210090 | |
-| 3 | Dzikrulah Surachman | 4524210029 | |
+| 2 | Ririn Verdawati | 4524210090 | Membuat website, README, memberikan ide, dan menyusun PPT. |
+| 3 | Dzikrulah Surachman | 4524210029 | Menyusun PPT, membuat README, dan melakukan koreksi website. |
 | 4 | Muhamad Rasha Zein | 4525210042 | |
 | 5 | Khairul Adam Efendi | 4525210035 | |
 
-## Dokumentasi Projek
+## 🛠️ Teknologi yang Digunakan
 
-- **Laporan:** Google Docs https://docs.google.com/document/d/1edbMe8-qEBvCAVntM3VigOk1SkZz0f0W7y7ZwwirqR4/edit?usp=drivesdk
-- **Presentasi:** [drive](https://drive.google.com/drive/folders/1fAETcaLdRFaDfGEX1EnkFQKeETz4_MV-?usp=sharing)
-- **Dokumentasi/File Projek:** Google Drive
+| Teknologi | Kegunaan |
+|---|---|
+| PHP | Pemrograman sisi server |
+| MySQL | Pengelolaan database |
+| HTML | Struktur halaman website |
+| CSS | Tampilan dan desain website |
+| JavaScript | Interaksi pada halaman website |
+| XAMPP | Server lokal untuk menjalankan website |
+| Visual Studio Code | Editor kode program |
 
+## 🛍️ Fitur Website
+
+### Halaman Pelanggan
+
+- Melihat daftar produk.
+- Melihat detail produk.
+- Menambahkan produk ke keranjang.
+- Registrasi dan login pelanggan.
+- Melakukan checkout.
+- Memilih metode pembayaran QRIS atau transfer bank.
+- Mengunggah bukti pembayaran.
+- Melihat riwayat dan detail pesanan.
+- Melihat status pembayaran.
+- Melihat perkembangan status pengiriman.
+
+### Halaman Admin
+
+- Login admin.
+- Melihat dashboard.
+- Menambahkan, mengubah, dan menghapus produk.
+- Mengelola informasi produk.
+- Melihat daftar pelanggan.
+- Melihat detail pelanggan.
+- Melihat daftar pesanan.
+- Memverifikasi bukti pembayaran.
+- Mengelola metode pembayaran.
+- Mengelola status pengiriman.
+- Mengisi nomor resi dan informasi kurir.
+- Mengunggah foto bukti penerimaan.
+
+## Struktur Proyek
+
+Gambaran struktur utama folder website:
+
+```text
+elsclothyle/
+│
+├── admin/
+│   ├── index.php
+│   ├── login.php
+│   ├── logout.php
+│   ├── auth.php
+│   ├── daftar_produk.php
+│   ├── tambah_produk.php
+│   ├── edit_produk.php
+│   ├── daftar_pesanan.php
+│   ├── daftar_pelanggan.php
+│   ├── detail_pelanggan.php
+│   ├── metode_pembayaran.php
+│   ├── verifikasi_pembayaran.php
+│   └── kelola_pengiriman.php
+│
+├── assets/
+│   └── css/
+│       └── style.css
+│
+├── uploads/
+│   ├── bukti_pembayaran/
+│   ├── bukti_penerimaan/
+│   └── qris/
+│
+├── config.php
+├── index.php
+├── register.php
+├── login_pelanggan.php
+├── logout_pelanggan.php
+├── akun.php
+├── keranjang.php
+├── checkout.php
+├── bayar.php
+├── pesanan_saya.php
+└── detail_pesanan.php
+```
 ---
 
 ## Persyaratan
 
 Sebelum menjalankan website, pastikan sudah tersedia:
 
-- XAMPP (wajib)
-- Visual Studio Code (wajib)
-- Web browser (Google Chrome atau browser lainnya)
-- Database MySQL Elsclothyle (tersedia digrup)
+- XAMPP.
+- Visual Studio Code.
+- Web browser seperti Google Chrome.
+- Database MySQL Elsclothyle.
+- File database proyek yang disediakan oleh kelompok.
 
-## Cara Menjalankan Website
+## 🚀 Cara Menjalankan Website
 
 ### 1. Pindahkan Folder Website
 
@@ -294,72 +418,60 @@ C:\xampp\htdocs\elsclothyle
 3. Klik **Start** pada MySQL.
 4. Pastikan keduanya berjalan dengan status aktif.
 
-### 3. Periksa Folder dan Kode Program
+### 3. Buka Folder Proyek
 
 1. Buka folder `elsclothyle` menggunakan Visual Studio Code.
 2. Pastikan folder dan file website sudah lengkap.
-3. Pastikan tidak ada kesalahan penulisan kode yang menyebabkan website gagal dijalankan.
+3. Pastikan file konfigurasi database tersedia.
 
 ### 4. Siapkan Database
 
 1. Buka browser dan akses [http://localhost/phpmyadmin](http://localhost/phpmyadmin).
 2. Pastikan database bernama `elsclothyle` sudah tersedia.
-3. Jika database belum tersedia, impor file database proyek yang disediakan ke phpMyAdmin.
-4. Pastikan konfigurasi database pada `config.php` sesuai dengan pengaturan MySQL di komputer.
+3. Jika database belum tersedia, buat database baru dengan nama `elsclothyle`.
+4. Impor file database proyek yang disediakan ke phpMyAdmin.
+5. Pastikan konfigurasi database pada `config.php` sesuai dengan pengaturan MySQL di komputer.
 
 ### 5. Buka Website
 
-Setelah Apache dan MySQL aktif, buka browser dan akses alamat berikut:
+Setelah Apache dan MySQL aktif, buka browser dan akses alamat berikut.
 
 **Halaman Pelanggan:**
 
 [http://localhost/elsclothyle](http://localhost/elsclothyle)
 
-Digunakan untuk melihat produk, memasukkan produk ke keranjang, melakukan checkout, dan simulasi pembayaran.
+Digunakan untuk melihat produk, memasukkan produk ke keranjang, melakukan checkout, dan melihat pesanan.
 
 **Halaman Admin:**
 
 [http://localhost/elsclothyle/admin](http://localhost/elsclothyle/admin)
 
-Digunakan untuk login admin, mengelola produk, mengelola stok, dan melihat daftar pesanan.
+Digunakan untuk login admin, mengelola produk, pelanggan, pembayaran, pesanan, dan pengiriman.
 
-## Akun Login Admin
+### Akun Login Admin
 
-| Keterangan | Informasi |
-|---|---|
-| Username | admin |
-| Password | kelompok3 |
+Gunakan akun admin demo yang telah disiapkan dalam database proyek. Informasi kredensial dapat dibagikan secara terpisah untuk keperluan demonstrasi.
 
-## Fitur Website
+## 📷 Dokumentasi Projek
 
-### Halaman Pelanggan
+Dokumentasi proyek dapat dilihat melalui tautan berikut:
 
-- Melihat daftar produk.
-- Melihat detail produk.
-- Memilih ukuran dan warna produk.
-- Menambahkan produk ke keranjang.
-- Registrasi dan login pelanggan.
-- Melakukan checkout.
-- Memilih metode pembayaran QRIS, GoPay, dan Transfer Bank (simulasi).
-- Melihat simulasi pembayaran.
+- **Laporan:** [Google Docs](https://docs.google.com/document/d/1edbMe8-qEBvCAVntM3VigOk1SkZz0f0W7y7ZwwirqR4/edit?usp=drivesdk)
+- **Presentasi:** [Google Drive](https://drive.google.com/drive/folders/1fAETcaLdRFaDfGEX1EnkFQKeETz4_MV-?usp=sharing)
+- **Dokumentasi Wawancara:** [Google Drive](https://drive.google.com/drive/folders/1l9HxecyrA1vsX_SwUmPgX4mTaRQPAwB-)
 
-### Halaman Admin
-
-- Login admin.
-- Melihat dashboard.
-- Menambahkan produk.
-- Mengelola produk.
-- Mengelola ukuran, warna, dan stok.
-- Melihat daftar pesanan pelanggan.
-- Melihat status pembayaran.
-
-## Catatan
+## 📝 Catatan
 
 - Website dijalankan secara lokal menggunakan XAMPP.
 - Apache dan MySQL harus aktif selama website digunakan.
-- Pembayaran QRIS, GoPay, dan Transfer Bank hanya berupa simulasi untuk keperluan proyek, bukan transaksi uang sungguhan.
+- Pembayaran QRIS dan transfer bank hanya berupa simulasi untuk keperluan proyek, bukan transaksi uang sungguhan.
+- Data pelanggan, pesanan, pembayaran, dan pengiriman digunakan sebagai data simulasi.
+- Website ini merupakan prototipe proyek mata kuliah, bukan layanan toko online yang digunakan untuk transaksi nyata.
 - Jangan menghapus folder atau file database yang dibutuhkan oleh website.
 - Jika website tidak dapat dibuka, periksa kembali apakah Apache dan MySQL sudah aktif serta folder proyek berada di dalam `htdocs`.
-- Pembayaran QRIS, GoPay, dan Transfer Bank hanya berupa simulasi untuk keperluan proyek, bukan transaksi uang sungguhan.
-- Jangan menghapus folder atau file database yang dibutuhkan oleh website.
-- Jika website tidak dapat dibuka, periksa kembali apakah Apache dan MySQL sudah aktif serta folder proyek berada di dalam `htdocs`.
+
+---
+
+**Kelompok 3 – S1 Teknik Informatika**  
+**Fakultas Teknik – Universitas Pancasila**  
+**2026/2027**
