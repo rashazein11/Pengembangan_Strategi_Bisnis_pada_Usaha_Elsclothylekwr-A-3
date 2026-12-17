@@ -46,7 +46,7 @@ Laporan ini disusun untuk memenuhi progres **Projek Mata Kuliah Kewirausahaan (A
 
 ---
 
-## 🔗 Link Projek
+## Link Projek
 
 - **Google Drive – Dokumentasi Wawancara:** [Lihat Dokumentasi](https://drive.google.com/drive/folders/1l9HxecyrA1vsX_SwUmPgX4mTaRQPAwB-)
 - **Google Drive – Presentasi (PPT):** [Lihat Presentasi](https://drive.google.com/drive/folders/1fAETcaLdRFaDfGEX1EnkFQKeETz4_MV-?usp=sharing)
@@ -149,7 +149,7 @@ Dari kelima narasumber, ditemukan pola masalah yang saling berhubungan, yaitu **
 
 Masalah ini selanjutnya divalidasi kepada owner Elsclothyle.
 
-## ✅ Validasi Owner
+## Validasi Owner
 
 Validasi dilakukan untuk memastikan bahwa masalah yang ditemukan benar-benar sesuai dengan kondisi bisnis Elsclothyle.
 
@@ -161,7 +161,7 @@ Hal yang divalidasi meliputi:
 - Apakah dibutuhkan sistem pengelolaan stok yang lebih terpusat?
 - Apakah solusi sistem informasi stok memungkinkan untuk diterapkan?
 
-## 💡 Strategi Pengembangan Bisnis
+## Strategi Pengembangan Bisnis
 
 Strategi yang dikembangkan adalah **meningkatkan efisiensi pengelolaan stok dan pelayanan customer melalui sistem informasi berbasis website**.
 
@@ -172,7 +172,7 @@ Strategi ini diharapkan dapat membantu:
 - **Packing:** Mencocokkan barang dengan data pesanan.
 - **Customer:** Melihat produk dan memperoleh informasi ketersediaan produk dengan lebih mudah.
 
-## 💻 Solusi
+## Solusi
 
 Solusi yang dibuat adalah **website Elsclothyle**, yaitu prototipe sistem e-commerce yang mendukung kegiatan penjualan dan pengelolaan pesanan.
 
@@ -241,7 +241,7 @@ Website ini menjadi media untuk menampilkan produk, membantu proses pemesanan, s
 - Mengunggah gambar QRIS.
 - Mengaktifkan atau menonaktifkan metode pembayaran.
 
-## 📊 Evaluasi
+## Evaluasi
 
 Keberhasilan solusi dapat dievaluasi melalui:
 
@@ -252,7 +252,7 @@ Keberhasilan solusi dapat dievaluasi melalui:
 - Kemudahan customer mengetahui ketersediaan produk.
 - Perubahan jumlah pesanan atau transaksi sebelum dan setelah solusi diterapkan.
 
-## 📚 Kaitan dengan Kewirausahaan
+## Kaitan dengan Kewirausahaan
 
 Proyek ini menerapkan konsep kewirausahaan dengan mengembangkan usaha yang sudah berjalan berdasarkan masalah nyata.
 
@@ -262,7 +262,7 @@ Alur pengembangan:
 
 Kelompok tidak hanya membuat website, tetapi menggunakan teknologi sebagai alat untuk menciptakan nilai dan membantu meningkatkan efisiensi bisnis Elsclothyle.
 
-## 💰 Sistem Monetisasi
+## Sistem Monetisasi
 
 ### Monetisasi Utama
 
@@ -286,7 +286,7 @@ Dampak langsung yang diharapkan terhadap usaha:
 - Jumlah kesalahan pesanan.
 - Repeat order customer.
 
-## 👥 Kontribusi Kelompok
+## Kontribusi Kelompok
 
 | No. | Nama | NPM | Kontribusi |
 |---|---|---|---|
@@ -296,7 +296,7 @@ Dampak langsung yang diharapkan terhadap usaha:
 | 4 | Muhamad Rasha Zein | 4525210042 | |
 | 5 | Khairul Adam Efendi | 4525210035 | |
 
-## 🛠️ Teknologi yang Digunakan
+## Teknologi yang Digunakan
 
 | Teknologi | Kegunaan |
 |---|---|
@@ -308,7 +308,7 @@ Dampak langsung yang diharapkan terhadap usaha:
 | XAMPP | Server lokal untuk menjalankan website |
 | Visual Studio Code | Editor kode program |
 
-## 🛍️ Fitur Website
+## Fitur Website
 
 ### Halaman Pelanggan
 
@@ -393,7 +393,7 @@ Sebelum menjalankan website, pastikan sudah tersedia:
 - Database MySQL Elsclothyle.
 - File database proyek yang disediakan oleh kelompok.
 
-## 🚀 Cara Menjalankan Website
+## Cara Menjalankan Website
 
 ### 1. Pindahkan Folder Website
 
@@ -452,7 +452,7 @@ Digunakan untuk login admin, mengelola produk, pelanggan, pembayaran, pesanan, d
 
 Gunakan akun admin demo yang telah disiapkan dalam database proyek. Informasi kredensial dapat dibagikan secara terpisah untuk keperluan demonstrasi.
 
-## 📷 Dokumentasi Projek
+## Dokumentasi Projek
 
 Dokumentasi proyek dapat dilihat melalui tautan berikut:
 
@@ -460,7 +460,7 @@ Dokumentasi proyek dapat dilihat melalui tautan berikut:
 - **Presentasi:** [Google Drive](https://drive.google.com/drive/folders/1fAETcaLdRFaDfGEX1EnkFQKeETz4_MV-?usp=sharing)
 - **Dokumentasi Wawancara:** [Google Drive](https://drive.google.com/drive/folders/1l9HxecyrA1vsX_SwUmPgX4mTaRQPAwB-)
 
-## 📝 Catatan
+## Catatan
 
 - Website dijalankan secara lokal menggunakan XAMPP.
 - Apache dan MySQL harus aktif selama website digunakan.
